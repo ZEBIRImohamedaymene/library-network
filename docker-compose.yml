@@ -1,0 +1,54 @@
+# Library Network — Polyglot Capstone (Components A and B)
+#
+# This file REUSES the exact engine versions and credentials of the official
+# course lab (../advdb-lab/docker-compose.yml): PostgreSQL 18 and MongoDB 8.
+# The original lab directory is never modified.  Only the two services needed
+# by this project are started, and the init scripts mounted below belong to
+# this project.
+#
+#   docker compose down -v
+#   docker compose up -d
+#   docker compose ps
+#
+# Set PROJECT_DIR=... in README if your compose binary requires -f explicitly.
+
+name: library-network
+
+services:
+  # ---------------------------------------------------------------- PostgreSQL
+  postgres:
+    image: postgres:18
+    container_name: library-network-postgres
+    environment:
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: student
+      POSTGRES_DB: advdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U student -d advdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ MongoDB
+  mongo:
+    image: mongo:8
+    container_name: library-network-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: student
+      MONGO_INITDB_ROOT_PASSWORD: student
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+      - ./mongo/initdb:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  mongodata:

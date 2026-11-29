@@ -1,0 +1,5 @@
+A: locking copy 6 at 2026-11-29 22:01:44.124746+00
+6
+
+A: borrowed, loan id = 51202
+A: committed copy status = on_loan

@@ -1,0 +1,196 @@
+Pager usage is off.
+=== A1. Normalized tables / constraints ===
+  table_name  
+--------------
+ author
+ branch
+ category
+ copy
+ edition
+ event_log
+ fine
+ loan
+ loan_event
+ member
+ publisher
+ reservation
+ title
+ title_author
+(14 rows)
+
+  table_name  | constraint_type | n  
+--------------+-----------------+----
+ author       | CHECK           |  3
+ author       | PRIMARY KEY     |  1
+ author       | UNIQUE          |  1
+ branch       | CHECK           |  6
+ branch       | PRIMARY KEY     |  1
+ branch       | UNIQUE          |  1
+ category     | CHECK           |  3
+ category     | FOREIGN KEY     |  1
+ category     | PRIMARY KEY     |  1
+ category     | UNIQUE          |  1
+ copy         | CHECK           | 10
+ copy         | FOREIGN KEY     |  2
+ copy         | PRIMARY KEY     |  1
+ copy         | UNIQUE          |  1
+ edition      | CHECK           | 10
+ edition      | FOREIGN KEY     |  1
+ edition      | PRIMARY KEY     |  1
+ edition      | UNIQUE          |  1
+ event_log    | CHECK           |  4
+ fine         | CHECK           |  6
+ fine         | FOREIGN KEY     |  1
+ fine         | PRIMARY KEY     |  1
+ fine         | UNIQUE          |  1
+ loan         | CHECK           | 10
+ loan         | FOREIGN KEY     |  2
+ loan         | PRIMARY KEY     |  1
+ loan_event   | CHECK           |  6
+ member       | CHECK           | 12
+ member       | FOREIGN KEY     |  1
+ member       | PRIMARY KEY     |  1
+ member       | UNIQUE          |  1
+ publisher    | CHECK           |  4
+ publisher    | PRIMARY KEY     |  1
+ publisher    | UNIQUE          |  1
+ reservation  | CHECK           |  9
+ reservation  | FOREIGN KEY     |  3
+ reservation  | PRIMARY KEY     |  1
+ reservation  | UNIQUE          |  1
+ title        | CHECK           | 11
+ title        | FOREIGN KEY     |  2
+ title        | PRIMARY KEY     |  1
+ title        | UNIQUE          |  1
+ title_author | CHECK           |  4
+ title_author | FOREIGN KEY     |  2
+ title_author | PRIMARY KEY     |  1
+(45 rows)
+
+=== A2. Composite type and array column ===
+ attname |       type        
+---------+-------------------
+ address | library.address_t
+ phones  | text[]
+(2 rows)
+
+  typname  |   attname   | type 
+-----------+-------------+------
+ address_t | street      | text
+ address_t | city        | text
+ address_t | postal_code | text
+ address_t | country     | text
+(4 rows)
+
+=== A3. Inheritance: rows physically stored in the child ===
+   physical_table   | events 
+--------------------+--------
+ library.loan_event |  51200
+(1 row)
+
+=== A4. Functions over values ===
+               formatted                
+----------------------------------------
+ 12 Rue Didouche, Constantine, 25000 DZ
+(1 row)
+
+ copies_of_title_2 
+-------------------
+                 0
+(1 row)
+
+ unpaid_fines_member_1 
+-----------------------
+                     0
+(1 row)
+
+=== A5. CHECK / UNIQUE are really enforced ===
+NOTICE:  CHECK enforced: invalid barcode rejected
+NOTICE:  UNIQUE enforced: duplicate branch name rejected
+DO
+BEGIN
+=== A6. Transaction-safe borrow + trigger audit + companion function ===
+ copy_id |  status   
+---------+-----------
+       6 | available
+(1 row)
+
+ new_loan_id 
+-------------
+       51201
+(1 row)
+
+ status  
+---------
+ on_loan
+(1 row)
+
+ audit_rows_from_trigger 
+-------------------------
+                       1
+(1 row)
+
+ fine_amount 
+-------------
+           0
+(1 row)
+
+  status   
+-----------
+ available
+(1 row)
+
+=== A7. Guard trigger refuses to free a copy with an open loan ===
+NOTICE:  Guard trigger enforced: copy 1 still has an open loan
+DO
+=== A8. Procedure ===
+CALL
+=== A9. View and materialized view ===
+NOTICE:  nightly_batch: 655 loans marked overdue, 0 fines issued, stats refreshed
+ available_from_view 
+---------------------
+                4800
+(1 row)
+
+ branch_id |     branch_name     |    city     | copy_count | available_count | member_count | open_loans 
+-----------+---------------------+-------------+------------+-----------------+--------------+------------
+         1 | Central Constantine | Constantine |       1200 |             960 |          400 |        240
+         2 | Algiers Harbour     | Algiers     |       1200 |             960 |          400 |        240
+         3 | Oran University     | Oran        |       1200 |             960 |          400 |        240
+         4 | Annaba Peninsula    | Annaba      |       1200 |             960 |          400 |        240
+         5 | Tlemcen Heritage    | Tlemcen     |       1200 |             960 |          400 |        240
+(5 rows)
+
+=== A10. Roles, grants, row-level security ===
+    rolname    | rolcanlogin | rolbypassrls 
+---------------+-------------+--------------
+ lib_admin     | f           | t
+ lib_librarian | f           | f
+ lib_reader    | f           | f
+(3 rows)
+
+ table_name | rowsecurity 
+------------+-------------
+ loan       | t
+ member     | t
+(2 rows)
+
+      policyname      | tablename |      roles      
+----------------------+-----------+-----------------
+ loan_librarian_all   | loan      | {lib_librarian}
+ loan_reader_self     | loan      | {lib_reader}
+ member_librarian_all | member    | {lib_librarian}
+ member_reader_self   | member    | {lib_reader}
+(4 rows)
+
+SET
+SET
+ active_role | visible_members | visible_loans 
+-------------+-----------------+---------------
+ lib_reader  |               1 |            25
+(1 row)
+
+RESET
+RESET
+ROLLBACK
+=== Verification script finished (all writes rolled back) ===

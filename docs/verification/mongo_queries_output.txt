@@ -1,0 +1,573 @@
+Current Mongosh Log ID:	6b0ca0bf3686813616c74f18
+Connecting to:		mongodb://<credentials>@127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.14.0
+Using MongoDB:		8.3.13
+Using Mongosh:		2.14.0
+
+For mongosh info see: https://www.mongodb.com/docs/mongodb-shell/
+
+
+To help improve our products, pseudo-anonymous usage data is collected from interactive and agentic sessions only, and sent to MongoDB periodically (https://www.mongodb.com/legal/privacy-policy).
+You can opt-out by running the disableTelemetry() command.
+
+------
+   The server generated these startup warnings when booting
+   2026-11-29T22:00:56.517+00:00: Using the XFS filesystem is strongly recommended with the WiredTiger storage engine. See http://dochub.mongodb.org/core/prodnotes-filesystem
+   2026-11-29T22:00:59.443+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-11-29T22:00:59.444+00:00: For customers running the current memory allocator, we suggest changing the contents of the following sysfsFile
+   2026-11-29T22:00:59.444+00:00: We suggest setting the contents of sysfsFile to 0.
+   2026-11-29T22:00:59.444+00:00: We suggest setting swappiness to 0 or 1, as swapping can cause performance problems.
+------
+
+test> 
+test> 
+test> 
+test> 
+test> 
+test> 
+test> 
+test> 
+test> 
+test> | | | [Function: show]
+test> 
+test> 
+test> 
+test> | | | | | | | | | | | | | | 
+===== Q1 available databases titles in Central Constantine (branch 1) =====
+[
+  {
+    title: 'Advanced Query Languages',
+    isbn13: '9780000000016',
+    authors: [
+      {
+        name: 'Nadia Bensalem'
+      }
+    ],
+    branch1: [
+      {
+        branchId: 1,
+        name: 'Central Constantine',
+        city: 'Constantine',
+        copies: 1,
+        availableCopies: 1
+      }
+    ]
+  },
+  {
+    title: 'Interactive Information Retrieval',
+    isbn13: '9780000000024',
+    authors: [
+      {
+        name: 'Sofiane Meziane'
+      },
+      {
+        name: 'Bilal Mansouri'
+      }
+    ],
+    branch1: [
+      {
+        branchId: 1,
+        name: 'Central Constantine',
+        city: 'Constantine',
+        copies: 1,
+        availableCopies: 1
+      }
+    ]
+  },
+  {
+    title: 'Applied Networked Catalogues',
+    isbn13: '9780000000032',
+    authors: [
+      {
+        name: 'Imene Lalmi'
+      }
+    ],
+    branch1: [
+      {
+        branchId: 1,
+        name: 'Central Constantine',
+        city: 'Constantine',
+        copies: 1,
+        availableCopies: 1
+      }
+    ]
+  }
+]
+
+test> 
+test> 
+test> | | | | 
+===== Q2 text search "Database" (first 3) =====
+[
+  {
+    title: 'Semantic Database Systems',
+    score: 0.6666666666666666
+  },
+  {
+    title: 'Semantic Database Systems',
+    score: 0.6666666666666666
+  },
+  {
+    title: 'Semantic Database Systems',
+    score: 0.6666666666666666
+  }
+]
+
+test> 
+test> 
+test> | | | | 
+===== Q3 works by the embedded author Amina Benali =====
+[
+  {
+    sqlTitleId: 1,
+    title: 'Foundations of Database Systems',
+    authors: [
+      {
+        authorId: 1,
+        name: 'Amina Benali',
+        role: 'author'
+      }
+    ]
+  },
+  {
+    sqlTitleId: 21,
+    title: 'Foundations NoSQL Stores',
+    authors: [
+      {
+        authorId: 1,
+        name: 'Amina Benali',
+        role: 'author'
+      }
+    ]
+  },
+  {
+    sqlTitleId: 36,
+    title: 'Foundations NoSQL Stores',
+    authors: [
+      {
+        authorId: 1,
+        name: 'Amina Benali',
+        role: 'editor'
+      }
+    ]
+  }
+]
+
+test> 
+test> 
+test> | | | | | | 
+===== Q4 English ebook editions of the first 3 works =====
+[
+  {
+    title: 'Foundations of Database Systems',
+    publication: {
+      year: 2006
+    },
+    editions: [
+      {
+        editionNo: 1,
+        format: 'ebook',
+        language: 'en',
+        pages: 150,
+        releasedOn: ISODate('1996-04-02T00:00:00.000Z')
+      }
+    ]
+  },
+  {
+    title: 'Metadata at Scale',
+    publication: {
+      year: 2020
+    },
+    editions: [
+      {
+        editionNo: 1,
+        format: 'ebook',
+        language: 'en',
+        pages: 202,
+        releasedOn: ISODate('2000-04-06T00:00:00.000Z')
+      }
+    ]
+  },
+  {
+    title: 'Research Methods for Information Science',
+    publication: {
+      year: 2004
+    },
+    editions: [
+      {
+        editionNo: 1,
+        format: 'ebook',
+        language: 'en',
+        pages: 254,
+        releasedOn: ISODate('2004-04-10T00:00:00.000Z')
+      }
+    ]
+  }
+]
+
+test> 
+test> 
+test> | | | | 
+===== Q5 works with at least one rating >= 4 (first 3) =====
+[
+  {
+    title: 'Advanced PL/pgSQL',
+    reviews: [
+      {
+        memberId: 35,
+        rating: 4,
+        comment: 'network collection note',
+        reviewedOn: ISODate('2025-03-07T00:00:00.000Z')
+      },
+      {
+        memberId: 66,
+        rating: 5,
+        comment: 'query collection note',
+        reviewedOn: ISODate('2025-04-07T00:00:00.000Z')
+      }
+    ]
+  },
+  {
+    title: 'Information Retrieval Essentials',
+    reviews: [
+      {
+        memberId: 52,
+        rating: 5,
+        comment: 'query collection note',
+        reviewedOn: ISODate('2025-04-10T00:00:00.000Z')
+      },
+      {
+        memberId: 83,
+        rating: 2,
+        comment: 'collection collection note',
+        reviewedOn: ISODate('2025-05-10T00:00:00.000Z')
+      },
+      {
+        memberId: 114,
+        rating: 3,
+        comment: 'index collection note',
+        reviewedOn: ISODate('2025-06-10T00:00:00.000Z')
+      }
+    ]
+  },
+  {
+    title: 'Document Stores in Practice',
+    reviews: [
+      {
+        memberId: 103,
+        rating: 4,
+        comment: 'metadata collection note',
+        reviewedOn: ISODate('2025-07-19T00:00:00.000Z')
+      },
+      {
+        memberId: 134,
+        rating: 5,
+        comment: 'access collection note',
+        reviewedOn: ISODate('2025-08-19T00:00:00.000Z')
+      }
+    ]
+  }
+]
+
+test> 
+test> 
+test> 
+test> | | | | 
+test> 
+test> | | 
+===== Q6 decrement branch-1 availability of work 16 =====
+{
+  matchedCount: 1,
+  modifiedCount: 1,
+  before: {
+    totalAvailable: 3,
+    branches: [
+      {
+        branchId: 1,
+        name: 'Central Constantine',
+        city: 'Constantine',
+        copies: 1,
+        availableCopies: 1
+      },
+      {
+        branchId: 2,
+        name: 'Algiers Harbour',
+        city: 'Algiers',
+        copies: 1,
+        availableCopies: 1
+      },
+      {
+        branchId: 3,
+        name: 'Oran University',
+        city: 'Oran',
+        copies: 1,
+        availableCopies: 1
+      }
+    ]
+  },
+  after: {
+    totalAvailable: 2,
+    branches: [
+      {
+        branchId: 1,
+        name: 'Central Constantine',
+        city: 'Constantine',
+        copies: 1,
+        availableCopies: 0
+      },
+      {
+        branchId: 2,
+        name: 'Algiers Harbour',
+        city: 'Algiers',
+        copies: 1,
+        availableCopies: 1
+      },
+      {
+        branchId: 3,
+        name: 'Oran University',
+        city: 'Oran',
+        copies: 1,
+        availableCopies: 1
+      }
+    ]
+  }
+}
+
+test> 
+test> | | | | {
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+test> 
+test> 
+test> | | | | | | | | | | 
+===== Q7 aggregation: copies vs available copies per branch =====
+[
+  {
+    _id: {
+      branchId: 1,
+      name: 'Central Constantine'
+    },
+    titlesHeld: 1200,
+    copies: 1200,
+    available: 960
+  },
+  {
+    _id: {
+      branchId: 2,
+      name: 'Algiers Harbour'
+    },
+    titlesHeld: 1200,
+    copies: 1200,
+    available: 960
+  },
+  {
+    _id: {
+      branchId: 3,
+      name: 'Oran University'
+    },
+    titlesHeld: 1200,
+    copies: 1200,
+    available: 960
+  },
+  {
+    _id: {
+      branchId: 4,
+      name: 'Annaba Peninsula'
+    },
+    titlesHeld: 1200,
+    copies: 1200,
+    available: 960
+  },
+  {
+    _id: {
+      branchId: 5,
+      name: 'Tlemcen Heritage'
+    },
+    titlesHeld: 1200,
+    copies: 1200,
+    available: 960
+  }
+]
+
+test> 
+test> 
+test> | | | | | | | | | | 
+===== Q8 aggregation: average review rating per subject =====
+[
+  {
+    _id: 'MongoDB',
+    reviews: 2,
+    avgRating: 4.5
+  },
+  {
+    _id: 'PL/pgSQL',
+    reviews: 2,
+    avgRating: 4.5
+  },
+  {
+    _id: 'algebra',
+    reviews: 2,
+    avgRating: 4.5
+  },
+  {
+    _id: 'documents',
+    reviews: 2,
+    avgRating: 4.5
+  },
+  {
+    _id: 'logic',
+    reviews: 2,
+    avgRating: 4.5
+  },
+  {
+    _id: 'mathematics',
+    reviews: 2,
+    avgRating: 4.5
+  },
+  {
+    _id: 'IR',
+    reviews: 1245,
+    avgRating: 3.8
+  },
+  {
+    _id: 'PostgreSQL',
+    reviews: 1245,
+    avgRating: 3.8
+  },
+  {
+    _id: 'transactions',
+    reviews: 1250,
+    avgRating: 3.8
+  },
+  {
+    _id: 'cataloguing',
+    reviews: 1241,
+    avgRating: 3.799355358581789
+  },
+  {
+    _id: 'ACID',
+    reviews: 3,
+    avgRating: 3.3333333333333335
+  },
+  {
+    _id: 'archives',
+    reviews: 3,
+    avgRating: 3.3333333333333335
+  },
+  {
+    _id: 'isolation',
+    reviews: 3,
+    avgRating: 3.3333333333333335
+  },
+  {
+    _id: 'policy',
+    reviews: 3,
+    avgRating: 3.3333333333333335
+  },
+  {
+    _id: 'preservation',
+    reviews: 3,
+    avgRating: 3.3333333333333335
+  },
+  {
+    _id: 'ranking',
+    reviews: 3,
+    avgRating: 3.3333333333333335
+  },
+  {
+    _id: 'search',
+    reviews: 3,
+    avgRating: 3.3333333333333335
+  },
+  {
+    _id: 'NoSQL',
+    reviews: 251,
+    avgRating: 3.0119521912350598
+  },
+  {
+    _id: 'SQL',
+    reviews: 1,
+    avgRating: 3
+  },
+  {
+    _id: 'XML',
+    reviews: 1,
+    avgRating: 3
+  },
+  {
+    _id: 'databases',
+    reviews: 249,
+    avgRating: 3
+  },
+  {
+    _id: 'metadata',
+    reviews: 249,
+    avgRating: 3
+  },
+  {
+    _id: 'methods',
+    reviews: 1,
+    avgRating: 3
+  },
+  {
+    _id: 'normalisation',
+    reviews: 1,
+    avgRating: 3
+  },
+  {
+    _id: 'research',
+    reviews: 250,
+    avgRating: 3
+  },
+  {
+    _id: 'statistics',
+    reviews: 1,
+    avgRating: 3
+  }
+]
+
+test> 
+test> 
+test> | | | | | | | 
+===== Q9 aggregation: five works with most loans last year =====
+[
+  {
+    workKey: 'LIB-T-00023',
+    title: 'Human Transaction Processing',
+    demand: 62,
+    available: 3
+  },
+  {
+    workKey: 'LIB-T-00083',
+    title: 'Human Transaction Processing',
+    demand: 62,
+    available: 3
+  },
+  {
+    workKey: 'LIB-T-00143',
+    title: 'Human Transaction Processing',
+    demand: 62,
+    available: 0
+  },
+  {
+    workKey: 'LIB-T-00203',
+    title: 'Human Transaction Processing',
+    demand: 62,
+    available: 3
+  },
+  {
+    workKey: 'LIB-T-00263',
+    title: 'Human Transaction Processing',
+    demand: 62,
+    available: 3
+  }
+]
+
+test> 
+test> 
+Component B verification finished.
+
+test> 

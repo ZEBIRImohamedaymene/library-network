@@ -1,0 +1,83 @@
+{
+  _id: 16,
+  sqlTitleId: 16,
+  workKey: 'LIB-T-00016',
+  title: 'Advanced Query Languages',
+  subtitle: 'Volume 2',
+  isbn13: '9780000000016',
+  summary: 'A metadata reference for the shared library network.',
+  authors: [
+    {
+      authorId: 16,
+      name: 'Nadia Bensalem',
+      role: 'author'
+    }
+  ],
+  publication: {
+    publisher: 'Oxford University Press',
+    country: 'DZ',
+    year: 2021,
+    language: 'fr'
+  },
+  subjects: [
+    {
+      scheme: 'local',
+      code: 'S1',
+      label: 'research'
+    },
+    {
+      scheme: 'local',
+      code: 'S2',
+      label: 'databases'
+    }
+  ],
+  editions: [
+    {
+      editionNo: 1,
+      format: 'paperback',
+      language: 'fr',
+      pages: 345,
+      releasedOn: ISODate('2011-04-17T00:00:00.000Z')
+    },
+    {
+      editionNo: 2,
+      format: 'ebook',
+      language: 'fr',
+      pages: 362,
+      releasedOn: ISODate('2011-07-17T00:00:00.000Z')
+    }
+  ],
+  holdings: {
+    totalCopies: 3,
+    totalAvailable: 3,
+    lastSynced: ISODate('2026-11-29T00:00:00.000Z'),
+    branches: [
+      {
+        branchId: 1,
+        name: 'Central Constantine',
+        city: 'Constantine',
+        copies: 1,
+        availableCopies: 1
+      },
+      {
+        branchId: 2,
+        name: 'Algiers Harbour',
+        city: 'Algiers',
+        copies: 1,
+        availableCopies: 1
+      },
+      {
+        branchId: 3,
+        name: 'Oran University',
+        city: 'Oran',
+        copies: 1,
+        availableCopies: 1
+      }
+    ]
+  },
+  reviews: [],
+  metrics: {
+    loansLastYear: 31,
+    reservations: 2
+  }
+}
