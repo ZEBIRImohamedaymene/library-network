@@ -9,7 +9,7 @@ Say: “This is the Library Network polyglot database project for Advanced Datab
 Say: “We modelled one library network with five branches and then split it by workload. PostgreSQL holds the transactional facts; MongoDB serves a catalogue read model. The objective was not to use two databases for novelty, but to put each workload in the engine that fits it.” Mention the verified volumes shown on the slide.
 
 ## Slide 3 — Why this domain
-Say: “The domain is convincing because the two workloads are obvious. Borrowing and returning need strict ACID behaviour, while browsing a catalogue page needs a complete work description in one read. The 51,200 loans over only 2,000 members and 6,000 copies also follow the course guidance about many events referencing few entities.”
+Say: “The domain is convincing because the two workloads are obvious. Borrowing and returning need strict ACID behaviour, while browsing a catalogue page needs a complete work description in one read. The 56,000 loans over only 2,000 members and 30,000 copies also follow the course guidance about many events referencing few entities.”
 
 ## Slide 4 — Architecture and technologies
 Walk through the diagram from client to both stores: “PostgreSQL 18 is database `advdb`, schema `library`; MongoDB 8 is `library_catalog`. The link is `sqlTitleId` / `workKey`, and both stores were seeded deterministically. We kept the official lab versions, credentials and ports.”
@@ -21,28 +21,28 @@ Say: “There are 14 base tables: 12 business tables and the 2 audit-inheritance
 Say: “The schema is in 3NF because edition and copy facts stay in their own tables and the author relationship is factored into `title_author`. Constraints are real: the verify script rejected an invalid barcode and a duplicate branch name. Composite addresses and the `TEXT[]` collections are deliberate object-relational choices.”
 
 ## Slide 7 — Object-relational features
-Say: “We used inheritance only for the audit stream. All 51,200 audit rows physically reside in `loan_event`, but are visible through `event_log`. We deliberately did not inherit `copy` or `member`, because PostgreSQL does not inherit parent primary keys and `SELECT` from a parent includes children, which would weaken foreign-key identity.”
+Say: “We used inheritance only for the audit stream. All 56,000 audit rows physically reside in `loan_event`, but are visible through `event_log`. We deliberately did not inherit `copy` or `member`, because PostgreSQL does not inherit parent primary keys and `SELECT` from a parent includes children, which would weaken foreign-key identity.”
 
 ## Slide 8 — Functions, triggers and procedure
 Say: “There are five functions, three triggers and one procedure. The functions return derived business values or perform borrow/return; the triggers audit loans, protect copy status and normalize email. The procedure handles batch work: overdue loans, late fines once, and materialized-view refresh.”
 
 ## Slide 9 — Transaction-safe borrowing
-Name the anomaly first: “double checkout or lost update under READ COMMITTED.” Then explain the five steps: lock member, validate quota, lock copy, conditional update, insert loan. Show the concurrency output: session A committed loan 51202, session B failed with `Copy 6 is not available`, and exactly one open loan remained.
+Name the anomaly first: “double checkout or lost update under READ COMMITTED.” Then explain the five steps: lock member, validate quota, lock copy, conditional update, insert loan. Show the captured concurrency output: session A borrowed loan id 56003, session B failed with `Copy 6 is not available`, and exactly one open loan remained. The report text names loan 56002 and the A6 output names 56004; quote the captured live log and disclose the conflict.
 
 ## Slide 10 — Views, security and batch
-Say: “We provide two live views and one materialized view. `mv_branch_stats` is refreshed by `nightly_batch()` and shows five identical branch snapshots in the seed. Three roles are created, PUBLIC privileges are revoked, and RLS lets a reader see only their own member row and loans.”
+Say: “We provide two live views and one materialized view. `mv_branch_stats` is refreshed by `nightly_batch()` and shows 24,000 available shelf rows and five identical branch snapshots (6,000 copies, 4,800 available, 400 members, 1,200 open loans) in the seed. Three roles are created, PUBLIC privileges are revoked, and RLS lets a reader see only their own member row and 28 loans.”
 
 ## Slide 11 — MongoDB document model
 Say: “A catalogue page is stored as one document. Authors, editions, subjects, branch holdings and reviews are embedded because they are read with the work. Loans, members and fines are intentionally not copied; MongoDB availability is a snapshot marked by `lastSynced`.”
 
 ## Slide 12 — MongoDB indexes
-Say: “Seven indexes including `_id` were created at seed time. The text index supports relevance-ranked search, and the multikey indexes on `subjects.label` and `holdings.branches` support the dominant facet and availability predicates. The unique `workKey` index protects the stable link.”
+Say: “The seed creates 10,000 documents and seven indexes including `_id_`. The text index supports relevance-ranked search, and the multikey indexes on `subjects.label` and `holdings.branches` support the dominant facet and availability predicates. The unique `workKey` index protects the stable link.”
 
 ## Slide 13 — Queries and the atomic write
 Say: “Q1 to Q5 show direct queries into embedded arrays and subdocuments. Q6 is the only write: it uses `arrayFilters` to decrement the branch-1 availability counter, prints the before/after document, then restores it. This makes the verification script repeatable.”
 
 ## Slide 14 — Aggregation pipelines
-Say: “Four of the nine operations are aggregation pipelines. Q7 rolls holdings up by branch, Q8 averages embedded review ratings by subject, and Q9 ranks works by the computed demand field. Quote only the observed results: 1,200 copies and 960 available per branch, and top demand 62.”
+Say: “Four of the nine operations are aggregation pipelines. Q7 rolls holdings up by branch, Q8 averages embedded review ratings by subject, and Q9 ranks works by the computed demand field. Quote only the observed results: 6,000 titles held, 6,000 copies and 4,800 available per branch, and top demand 62.”
 
 ## Slide 15 — PostgreSQL vs MongoDB
 This is the key defense slide: “PostgreSQL owns correctness and writes; MongoDB owns the read shape. The mapping table is the contract between them. We do not claim automatic synchronization; the next step would be a scheduled or change-event refresh.”
