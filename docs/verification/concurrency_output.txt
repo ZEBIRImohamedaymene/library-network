@@ -1,11 +1,11 @@
---- Session A ---
-A: locking copy 6 at 2026-11-29 22:01:44.124746+00
+﻿--- Session A ---
+A: locking copy 6 at 2026-11-30 01:21:07.628632+00
 6
 
-A: borrowed, loan id = 51202
+A: borrowed, loan id = 56003
 A: committed copy status = on_loan
 --- Session B ---
-B: attempting the same copy at 2026-11-29 22:01:45.327144+00
+B: attempting the same copy at 2026-11-30 01:21:08.804127+00
 ERROR:  Copy 6 is not available (status on_loan)
 CONTEXT:  PL/pgSQL function borrow_copy(integer,integer,integer) line 53 at RAISE
 --- Final state ---

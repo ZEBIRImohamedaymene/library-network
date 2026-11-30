@@ -54,13 +54,13 @@ The link is one-way by design: PostgreSQL owns transactions; MongoDB owns fast r
 | Store | Object | Rows / documents |
 |---|---|---|
 | PostgreSQL | branches / categories / publishers / authors | 5 / 8 / 10 / 20 |
-| PostgreSQL | titles / title–author links / editions | 2,000 / 666 / 4,001 |
-| PostgreSQL | copies / members | 6,000 / 2,000 |
-| PostgreSQL | loans (50,000 returned + 1,200 open) / audit events | 51,200 / 51,200 |
+| PostgreSQL | titles / title–author links / editions | 10,000 / 13,333 / 20,000 |
+| PostgreSQL | copies / members | 30,000 / 2,000 |
+| PostgreSQL | loans (50,000 returned + 6,000 open) / audit events | 56,000 / 56,000 |
 | PostgreSQL | reservations / fines | 100 / 40 |
-| MongoDB | catalogue documents / indexes | 2,000 / 7 |
+| MongoDB | catalogue documents / indexes | 10,000 / 7 |
 
-This follows the PDF's "many events referencing few entities" guidance: 51,200 loans reference only 2,000 members and 6,000 copies.
+This follows the PDF's "many events referencing few entities" guidance: 56,000 loans reference only 2,000 members and 30,000 copies.
 
 ---
 
@@ -129,7 +129,7 @@ SELECT library.format_address(
 **Collection column.** `title.subjects TEXT[]` holds controlled-vocabulary tags for facet-style browsing. It is read as a set (membership, cardinality), never updated tag-by-tag, which is exactly where an array is preferable to a junction table. The same pattern appears on `branch.phones`.
 
 **Inheritance — used where it fits, rejected where it does not.**
-We *do* use inheritance for the audit stream: `library.loan_event` inherits the shared columns of `library.event_log` (`event_id`, `occurred_at`, `event_type`, `branch_id`, `member_id`, `note`) and adds `loan_id`, `old_status`, `new_status`. All 51,200 audit rows physically reside in the child, while `SELECT * FROM library.event_log` sees them through the parent (verification section A3 shows `library.loan_event | 51200`). This is a good fit because audit rows have no business key that must be globally unique and nothing references them by foreign key.
+We *do* use inheritance for the audit stream: `library.loan_event` inherits the shared columns of `library.event_log` (`event_id`, `occurred_at`, `event_type`, `branch_id`, `member_id`, `note`) and adds `loan_id`, `old_status`, `new_status`. All 56,000 audit rows physically reside in the child, while `SELECT * FROM library.event_log` sees them through the parent (verification section A3 shows `library.loan_event | 56000`). This is a good fit because audit rows have no business key that must be globally unique and nothing references them by foreign key.
 
 We deliberately **do not** split `copy` into `physical_copy`/`digital_copy` or `member` into `student`/`faculty` with `INHERITS`, for three concrete reasons demonstrated in the Chapter 3 lab:
 
@@ -155,7 +155,7 @@ Using inheritance only for the audit hierarchy gives us the Chapter 3 feature wi
 
 Functions return values and cannot contain `COMMIT`; the procedure is used for the batch-style work where transaction control belongs to the caller. This is the distinction practised in the Chapter 2 lab.
 
-**Observed behaviour** (verification A4–A8): `format_address` returned `12 Rue Didouche, Constantine, 25000 DZ`; `available_copies(2)` returned `2`; borrowing copy 6 created loan 51201, flipped the copy to `on_loan` and produced exactly **one** audit row; `return_copy` returned a fine of `0` (on-time return) and restored the copy to `available`; the guard trigger rejected freeing copy 1 with `Cannot free copy 1: an open loan still exists`; `CALL nightly_batch()` reported `655 loans marked overdue, 0 fines issued, stats refreshed` (run inside a transaction that was then rolled back).
+**Observed behaviour** (verification A4–A8): `format_address` returned `12 Rue Didouche, Constantine, 25000 DZ`; `available_copies(2)` returned `0` (all three copies of title 2 are on loan under the `id % 25 <= 4` rule); borrowing copy 6 created loan 56002, flipped the copy to `on_loan` and produced exactly **one** audit row; `return_copy` returned a fine of `0` (on-time return) and restored the copy to `available`; the guard trigger rejected freeing copy 1 with `Cannot free copy 1: an open loan still exists`; `CALL nightly_batch()` reported `3271 loans marked overdue, 0 fines issued, stats refreshed` (run inside a transaction that was then rolled back).
 
 ### 2.5 Transaction-safe critical operation: borrowing a copy
 
@@ -174,10 +174,10 @@ Locks are always taken **member first, copy second**, so no cycle can form betwe
 **Live evidence** (`docs/verification/concurrency_output.txt`):
 
 ```
-A: locking copy 6 at 2026-11-29 17:28:40.213138+00
-A: borrowed, loan id = 51202
+A: locking copy 6 at 2026-11-30 01:21:07.628632+00
+A: borrowed, loan id = 56003
 A: committed copy status = on_loan
-B: attempting the same copy at 2026-11-29 17:28:41.332405+00
+B: attempting the same copy at 2026-11-30 01:21:08.804127+00
 ERROR:  Copy 6 is not available (status on_loan)
 Final state: open loans for copy 6 = 1, copy 6 status = on_loan
 ```
@@ -186,11 +186,11 @@ Session B arrived one second after A, blocked on the copy row, observed `on_loan
 
 ### 2.6 Views and materialized view
 
-- `library.vw_available_copies` — live shelf view joining `copy`, `title` and `branch`; 4,800 rows in the seed.
+- `library.vw_available_copies` — live shelf view joining `copy`, `title` and `branch`; 24,000 rows in the seed.
 - `library.vw_member_loans` — live staff view with a derived `is_overdue` flag.
 - `library.mv_branch_stats` — materialized snapshot with one row per branch (copies, available copies, members, open loans) and a unique index on `branch_id`. It is refreshed explicitly by `nightly_batch()`, illustrating the freshness-vs-cost trade-off taught in Chapter 2.
 
-Observed snapshot after refresh: each of the five branches holds 1,200 copies, 960 available, 400 members and 240 open loans — the even distribution produced by the deterministic `id % 25 IN (0..4)` rule.
+Observed snapshot after refresh: each of the five branches holds 6,000 copies, 4,800 available, 400 members and 1,200 open loans — the even distribution produced by the deterministic `id % 25 IN (0..4)` rule.
 
 ### 2.7 Security model
 
@@ -205,7 +205,7 @@ Observed snapshot after refresh: each of the five branches holds 1,200 copies, 9
 ```sql
 SET app.member_id = '1';
 SET ROLE lib_reader;
--- visible_members = 1, visible_loans = 25  (member 1's own rows)
+-- visible_members = 1, visible_loans = 28  (member 1's own rows)
 RESET ROLE;
 ```
 
@@ -217,11 +217,11 @@ This was executed live; see verification section A10. Note that the sensitive `v
 |---|---|
 | ≥ 6 tables, 3NF, PK/FK/CHECK/UNIQUE | A1: 14 base tables, 45 constraints; CHECK and UNIQUE violation tests in A5 |
 | Composite type + array | A2: `branch.address : library.address_t`, `branch.phones : text[]`, four `address_t` fields |
-| Inheritance or reasoned exclusion | A3: all 51,200 events in `library.loan_event`; rationale in §2.3 |
+| Inheritance or reasoned exclusion | A3: all 56,000 events in `library.loan_event`; rationale in §2.3 |
 | ≥ 2 functions, 1 trigger, 1 procedure | A4, A6, A7, A8 |
 | Transaction-safe critical operation | `borrow_copy()` source + `concurrency_output.txt` |
 | View + materialized view | A9 |
-| 3 roles, GRANT/REVOKE, RLS | A10: three roles, two RLS tables, four policies, reader sees 1 member / 25 loans |
+| 3 roles, GRANT/REVOKE, RLS | A10: three roles, two RLS tables, four policies, reader sees 1 member / 28 loans |
 
 The verification script exits with status 0 and rolls back all writes, so it is repeatable.
 
@@ -302,8 +302,8 @@ All results are captured in `docs/verification/mongo_queries_output.txt`.
 | Q4 | `find({'editions.format':'ebook','publication.language':'en'})` | Query inside the editions array | e-books with edition details in one read |
 | Q5 | `find({'reviews.rating': {$gte:4}})` | Highly rated works from embedded reviews | works with rating 4–5 reviews |
 | Q6 | `updateOne` + `arrayFilters` | Atomically decrement branch availability | work 16: `matchedCount 1`, `modifiedCount 1`, `totalAvailable 3 → 2`; then restored |
-| Q7 | `$unwind` + `$group` + `$sort` | Copies vs available copies per branch | 1,200 copies / 960 available in each branch |
-| Q8 | `$unwind` subjects + reviews, `$group`, `$avg`, `$sort` | Average reader rating per subject | e.g. `MongoDB` 4.5 (2 reviews), `IR` 3.8 (1,245 reviews) |
+| Q7 | `$unwind` + `$group` + `$sort` | Copies vs available copies per branch | 6,000 copies / 4,800 available in each branch |
+| Q8 | `$unwind` subjects + reviews, `$group`, `$avg`, `$sort` | Average reader rating per subject | e.g. `MongoDB` 4.5 (2 reviews), `IR` 3.8 (6,245 reviews) |
 | Q9 | `$addFields`, `$sort`, `$limit`, `$project` | Five works with highest last-year demand | `LIB-T-00023` etc. with `demand: 62` |
 
 Four of the nine are aggregation pipelines (Q1, Q7, Q8, Q9), exceeding the PDF's "at least one aggregation" requirement. The write in Q6 is genuinely executed and then reversed so the script is repeatable.

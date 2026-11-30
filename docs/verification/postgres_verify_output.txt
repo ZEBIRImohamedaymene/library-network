@@ -85,7 +85,7 @@ Pager usage is off.
 === A3. Inheritance: rows physically stored in the child ===
    physical_table   | events 
 --------------------+--------
- library.loan_event |  51200
+ library.loan_event |  56000
 (1 row)
 
 === A4. Functions over values ===
@@ -117,7 +117,7 @@ BEGIN
 
  new_loan_id 
 -------------
-       51201
+       56004
 (1 row)
 
  status  
@@ -141,24 +141,24 @@ BEGIN
 (1 row)
 
 === A7. Guard trigger refuses to free a copy with an open loan ===
-NOTICE:  Guard trigger enforced: copy 1 still has an open loan
 DO
 === A8. Procedure ===
+NOTICE:  Guard trigger enforced: copy 1 still has an open loan
 CALL
 === A9. View and materialized view ===
-NOTICE:  nightly_batch: 655 loans marked overdue, 0 fines issued, stats refreshed
+NOTICE:  nightly_batch: 3271 loans marked overdue, 0 fines issued, stats refreshed
  available_from_view 
 ---------------------
-                4800
+               24000
 (1 row)
 
  branch_id |     branch_name     |    city     | copy_count | available_count | member_count | open_loans 
 -----------+---------------------+-------------+------------+-----------------+--------------+------------
-         1 | Central Constantine | Constantine |       1200 |             960 |          400 |        240
-         2 | Algiers Harbour     | Algiers     |       1200 |             960 |          400 |        240
-         3 | Oran University     | Oran        |       1200 |             960 |          400 |        240
-         4 | Annaba Peninsula    | Annaba      |       1200 |             960 |          400 |        240
-         5 | Tlemcen Heritage    | Tlemcen     |       1200 |             960 |          400 |        240
+         1 | Central Constantine | Constantine |       6000 |            4800 |          400 |       1200
+         2 | Algiers Harbour     | Algiers     |       6000 |            4800 |          400 |       1200
+         3 | Oran University     | Oran        |       6000 |            4800 |          400 |       1200
+         4 | Annaba Peninsula    | Annaba      |       6000 |            4800 |          400 |       1200
+         5 | Tlemcen Heritage    | Tlemcen     |       6000 |            4800 |          400 |       1200
 (5 rows)
 
 === A10. Roles, grants, row-level security ===
@@ -187,7 +187,7 @@ SET
 SET
  active_role | visible_members | visible_loans 
 -------------+-----------------+---------------
- lib_reader  |               1 |            25
+ lib_reader  |               1 |            28
 (1 row)
 
 RESET
