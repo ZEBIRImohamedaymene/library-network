@@ -1,0 +1,104 @@
+LIVE DEMO RUNBOOK (10 MINUTES)
+==============================
+Run all commands from the library-network/ folder.
+
+
+BEFORE YOU START (1 min before your slot)
+-----------------------------------------
+Make sure the old lab containers are not holding ports 5432 or 27017:
+
+  docker stop advdb-postgres advdb-mongo
+
+(Skip if they are already stopped.)
+
+
+STEP 1 - Clean Rebuild from Scratch (~2 min)
+--------------------------------------------
+Show that the project builds cleanly with zero manual steps:
+
+  docker compose down -v
+  docker compose up -d
+
+Wait ~20-30 seconds for both containers to finish seeding (10,000 works,
+30,000 copies, 56,000 loans in PostgreSQL; 10,000 documents in MongoDB),
+then verify status:
+
+  docker compose ps
+
+What to say:
+  "Both containers use the standard postgres:18 and mongo:8 images and
+  auto-initialize from our scripts."
+
+
+STEP 2 - Component A Verification: PostgreSQL (~3 min)
+------------------------------------------------------
+Run the automated verification script (tests all requirements and rolls back):
+
+  & "C:\Program Files\Git\bin\bash.exe" -c "docker exec -i library-network-postgres psql -U student -d advdb < postgres/verify/01_verify.sql"
+
+Key sections to point out:
+  - A1-A3: 14 tables, constraints, address_t composite type, TEXT[] arrays,
+           and 56,000 audit rows stored in the inherited loan_event table.
+  - A5-A7: CHECK / UNIQUE rejections, borrow_copy() + trg_audit_loan creating
+           1 audit row, return_copy(), and trg_copy_status_guard blocking
+           freeing a copy with an open loan.
+  - A8-A9: CALL library.nightly_batch() refreshing mv_branch_stats (6,000
+           copies / 4,800 available / 1,200 open loans per branch).
+  - A10:   SET ROLE lib_reader with app.member_id = '1' showing only 1 member
+           and 28 loans via Row-Level Security.
+
+
+STEP 3 - Two-Session Concurrency Demo (~2 min)
+----------------------------------------------
+Run the race-condition test for borrow_copy():
+
+  & "C:\Program Files\Git\bin\bash.exe" postgres/verify/02_concurrency_demo.sh
+
+What to point out:
+  - Session A locks copy 6 (FOR UPDATE), waits 4 seconds, and borrows it
+    (status = on_loan).
+  - Session B arrives 1 second later, blocks waiting on the row lock, and
+    then fails with: ERROR: Copy 6 is not available (status on_loan).
+  - Final state: open loans for copy 6 = 1 -- double-checkout prevented.
+
+
+STEP 4 - Security Enforcement Check (~1 min)
+---------------------------------------------
+Run the role/privilege/RLS enforcement test:
+
+  & "C:\Program Files\Git\bin\bash.exe" postgres/verify/03_security_check.sh
+
+What to point out:
+  - lib_reader is blocked from INSERT/UPDATE/DELETE on all tables and from
+    reading the staff view vw_member_loans.
+  - With app.member_id = '1', RLS restricts lib_reader to exactly 1 member
+    and that member's loans only.
+  - lib_librarian is blocked from modifying reference tables (branch, title)
+    and member, but allowed to update operational tables (copy, loan, etc.).
+  - Everything rolls back at the end.
+
+
+STEP 5 - Component B: MongoDB Catalogue (~3 min)
+------------------------------------------------
+Run the 9 catalogue queries & aggregations:
+
+  & "C:\Program Files\Git\bin\bash.exe" -c "docker exec -i library-network-mongo mongosh -u student -p student --quiet < mongo/queries/01_catalog_queries.js"
+
+What to point out:
+  - Q1-Q5: Embedded-document queries (branch availability with $elemMatch +
+           $filter, $text search with score, nested authors, editions, reviews).
+  - Q6:    Atomic updateOne with arrayFilters decrementing branch-1
+           availability for work 16 (then restored).
+  - Q7-Q9: Aggregation pipelines ($unwind + $group matching PostgreSQL's 6,000
+           copies / 4,800 available per branch, average rating per subject,
+           top 5 high-demand works).
+
+
+SUGGESTED 3-PERSON HANDOFF
+--------------------------
+  - Djeridi Ali : Step 1 & A1-A3 (schema + object-relational features) and
+                  Q1-Q5 (MongoDB queries).
+  - Aymen       : A5-A8 & Step 3 (PL/pgSQL logic, triggers, nightly_batch,
+                  and the borrow_copy concurrency demo).
+  - Ahmed       : A9-A10 (views, materialized view, roles/RLS) and Q7-Q9
+                  (MongoDB aggregations).
