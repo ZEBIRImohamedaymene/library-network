@@ -57,8 +57,8 @@ printf '%s\n' \
 
 # Restore the seeded state so the demo can be repeated and other checks are stable.
 printf '%s\n' \
-  "DELETE FROM library.loan WHERE copy_id = 6 AND loan_id > 51200;" \
-  "DELETE FROM library.loan_event WHERE loan_id > 51200;" \
+  "DELETE FROM library.loan WHERE copy_id = 6 AND loan_id > 56000;" \
+  "DELETE FROM library.loan_event WHERE loan_id > 56000;" \
   "UPDATE library.copy SET status = 'available' WHERE copy_id = 6;" \
   | "${PSQL[@]}" >/dev/null
 echo "Cleanup: copy 6 restored to available."

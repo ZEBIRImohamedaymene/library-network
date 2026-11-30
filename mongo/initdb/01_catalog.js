@@ -2,7 +2,7 @@
 // Library Network — Component B
 // 01_catalog.js : native MongoDB catalogue (one document per bibliographic work)
 // Executed automatically by mongosh on first start of library-network-mongo.
-// The 2,000 documents mirror library.title / edition / copy in PostgreSQL via
+// The 10,000 documents mirror library.title / edition / copy in PostgreSQL via
 // sqlTitleId and workKey; the shape is deliberately NOT a copy of SQL tables.
 // ============================================================================
 
@@ -56,7 +56,7 @@ const curated = [
 ];
 
 const docs = [];
-for (let i = 1; i <= 2000; i++) {
+for (let i = 1; i <= 10000; i++) {
   const editionCount = 1 + (i % 3);
   const editions = [];
   for (let e = 1; e <= editionCount; e++) {
@@ -140,9 +140,15 @@ for (let i = 1; i <= 2000; i++) {
       reservations: i % 7
     }
   });
+  if (docs.length === 2000) {
+    cat.titles.insertMany(docs);
+    docs.length = 0;
+  }
 }
 
-cat.titles.insertMany(docs);
+if (docs.length > 0) {
+  cat.titles.insertMany(docs);
+}
 
 cat.titles.createIndex({ workKey: 1 }, { unique: true });
 cat.titles.createIndex({ title: 'text', subtitle: 'text', summary: 'text' });

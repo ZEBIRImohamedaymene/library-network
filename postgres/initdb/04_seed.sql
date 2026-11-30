@@ -53,7 +53,7 @@ OVERRIDING SYSTEM VALUE VALUES
  (11,'9780000000011','Digital Preservation of Collections','Policies and Workflows',5,5,2021,ARRAY['preservation','archives','policy'],'Keeping digital heritage accessible.'),
  (12,'9780000000012','Object-Relational Databases','Types, Arrays and Inheritance',6,2,2023,ARRAY['PostgreSQL','types','inheritance'],'Bridging relational and object models in PostgreSQL.');
 
--- --------------------------------------------- generated titles (13 .. 2000) --
+-- -------------------------------------------- generated titles (13 .. 10000) --
 WITH cfg AS (
     SELECT ARRAY['Advanced','Applied','Comparative','Digital','Essential','Foundations',
                  'Global','Human','Interactive','Modern','Practical','Relational',
@@ -79,16 +79,16 @@ SELECT i,
        ARRAY[subjects[((i - 1) % 8) + 1], subjects[((i * 3) % 8) + 1]],
        'Reference work on ' || lower(subjects[((i - 1) % 8) + 1]) ||
        ', prepared for the library network catalogue.'
-FROM generate_series(13, 2000) AS i
+FROM generate_series(13, 10000) AS i
 CROSS JOIN cfg;
 
 INSERT INTO library.title_author (title_id, author_id, contribution_role)
 SELECT i, ((i - 1) % 20) + 1, 'author'
-FROM generate_series(1, 2000) AS i;
+FROM generate_series(1, 10000) AS i;
 
 INSERT INTO library.title_author (title_id, author_id, contribution_role)
 SELECT i, ((i + 4) % 20) + 1, 'editor'
-FROM generate_series(1, 2000) AS i
+FROM generate_series(1, 10000) AS i
 WHERE i % 3 = 0 AND ((i + 4) % 20) + 1 <> ((i - 1) % 20) + 1;
 
 WITH cfg AS (
@@ -104,22 +104,22 @@ SELECT (t.i - 1) * 3 + e.n,
        CASE WHEN t.i % 4 = 0 THEN 'fr' ELSE 'en' END,
        120 + ((t.i * 13 + e.n * 17) % 900),
        DATE '1995-01-01' + ((t.i * 11 + e.n * 97) % 9000)
-FROM generate_series(1, 2000) AS t(i)
+FROM generate_series(1, 10000) AS t(i)
 CROSS JOIN generate_series(1, 1 + (t.i % 3)) AS e(n)
 CROSS JOIN cfg;
 
--- ------------------------------------------------ physical copies: 6,000 ------
+-- ----------------------------------------------- physical copies: 30,000 ------
 INSERT INTO library.copy
  (copy_id, title_id, branch_id, barcode, acquired_on, shelf_code, status)
 OVERRIDING SYSTEM VALUE
 SELECT i,
-       ((i - 1) % 2000) + 1,
+       ((i - 1) % 10000) + 1,
        ((i - 1) % 5) + 1,
        'BC-' || lpad(i::TEXT, 6, '0'),
        DATE '2018-01-01' + ((i * 13) % 2500),
        chr(65 + ((i - 1) % 5)) || '-' || lpad((((i * 7) % 80) + 10)::TEXT, 2, '0'),
        'available'
-FROM generate_series(1, 6000) AS i;
+FROM generate_series(1, 30000) AS i;
 
 -- -------------------------------------------------------- members: 2,000 ------
 WITH cfg AS (
@@ -152,7 +152,7 @@ INSERT INTO library.loan
 OVERRIDING SYSTEM VALUE
 SELECT i,
        ((i * 17) % 2000) + 1,
-       ((i * 29) % 6000) + 1,
+       ((i * 29) % 30000) + 1,
        TIMESTAMPTZ '2025-01-01 08:00:00+00'
            + ((i * 11) % 300) * INTERVAL '1 day'
            + ((i % 8) * INTERVAL '1 hour'),
@@ -167,7 +167,7 @@ SELECT i,
        'returned'
 FROM generate_series(1, 50000) AS i;
 
--- ------------------------------------------- 1,200 currently open loans -------
+-- ------------------------------------------- 6,000 currently open loans -------
 INSERT INTO library.loan
  (loan_id, member_id, copy_id, borrowed_on, due_on, status)
 OVERRIDING SYSTEM VALUE
@@ -182,7 +182,7 @@ FROM (
     SELECT c.copy_id, row_number() OVER (ORDER BY c.copy_id) AS rn
     FROM library.copy c
     WHERE c.status = 'available' AND c.copy_id % 25 IN (0, 1, 2, 3, 4)
-    LIMIT 1200
+    LIMIT 6000
 ) AS s;
 
 UPDATE library.copy
@@ -193,7 +193,7 @@ WHERE copy_id IN (SELECT copy_id FROM library.loan WHERE status = 'active');
 INSERT INTO library.reservation
  (reservation_id, member_id, title_id, branch_id, placed_on, expires_on, status)
 OVERRIDING SYSTEM VALUE
-SELECT i, i, ((i * 7) % 2000) + 1, ((i - 1) % 5) + 1,
+SELECT i, i, ((i * 7) % 10000) + 1, ((i - 1) % 5) + 1,
        now() - (i % 5) * INTERVAL '1 day',
        now() + (3 + i % 7) * INTERVAL '1 day',
        'pending'
@@ -226,5 +226,5 @@ SELECT setval(pg_get_serial_sequence('library.fine','fine_id'),         (SELECT 
 
 REFRESH MATERIALIZED VIEW library.mv_branch_stats;
 
-SELECT 'Seed loaded: 5 branches, 2000 titles, 6000 copies, 2000 members, '
+SELECT 'Seed loaded: 5 branches, 10000 titles, 30000 copies, 2000 members, '
        || (SELECT count(*) FROM library.loan) || ' loans' AS status;
