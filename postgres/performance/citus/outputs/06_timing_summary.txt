@@ -1,0 +1,29 @@
+Citus bonus — execution times extracted from the captured plans
+generated: 2026-12-13 22:18:44 UTC
+
+----- SINGLE-NODE (local table on the coordinator) -----
+=== Citus 02.1 Single-node (local table): Q1 WITHOUT index ===
+--- run 1 (warm-up) ---
+ Execution Time: 32.259 ms
+--- run 2 (measured) ---
+ Execution Time: 32.061 ms
+=== Citus 02.2 Create the Component C B-tree on the local table ===
+=== Citus 02.3 Single-node (local table): Q1 WITH index ===
+--- run 1 (warm-up) ---
+ Execution Time: 10.246 ms
+--- run 2 (measured) ---
+ Execution Time: 12.307 ms
+
+----- DISTRIBUTED (8 shards on 2 workers) -----
+=== Citus 04.1 Distributed: Q1 WITH index ===
+--- run 1 (warm-up) ---
+ Execution Time: 36.565 ms
+--- run 2 (measured) ---
+ Execution Time: 13.278 ms
+=== Citus 04.2 Drop the borrowed_on index on the distributed table ===
+=== Citus 04.3 Distributed: Q1 WITHOUT index ===
+--- run 1 (warm-up) ---
+ Execution Time: 46.440 ms
+--- run 2 (measured) ---
+ Execution Time: 36.729 ms
+=== Citus 04.4 Restore the borrowed_on index ===

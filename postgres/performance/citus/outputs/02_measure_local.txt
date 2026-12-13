@@ -1,0 +1,129 @@
+Pager usage is off.
+Timing is on.
+=== Citus 02.1 Single-node (local table): Q1 WITHOUT index ===
+--- run 1 (warm-up) ---
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=17789.20..18649.57 rows=2830 width=16) (actual time=29.165..32.076 rows=7.00 loops=1)
+   Group Key: (date_trunc('day'::text, borrowed_on))
+   Buffers: shared hit=10326
+   ->  Gather Merge  (cost=17789.20..18580.24 rows=6792 width=16) (actual time=29.158..32.051 rows=21.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=10326
+         ->  Sort  (cost=16789.17..16796.25 rows=2830 width=16) (actual time=26.039..26.040 rows=7.00 loops=3)
+               Sort Key: (date_trunc('day'::text, borrowed_on))
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=10326
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=16591.54..16626.92 rows=2830 width=16) (actual time=25.880..25.890 rows=7.00 loops=3)
+                     Group Key: date_trunc('day'::text, borrowed_on)
+                     Batches: 1  Memory Usage: 97kB
+                     Buffers: shared hit=10310
+                     Worker 0:  Batches: 1  Memory Usage: 97kB
+                     Worker 1:  Batches: 1  Memory Usage: 97kB
+                     ->  Parallel Seq Scan on loan l  (cost=0.00..16570.51 rows=4206 width=8) (actual time=0.153..25.295 rows=3196.00 loops=3)
+                           Filter: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                           Rows Removed by Filter: 330137
+                           Buffers: shared hit=10310
+ Planning:
+   Buffers: shared hit=128
+ Planning Time: 1.258 ms
+ Execution Time: 32.259 ms
+(27 rows)
+
+Time: 36.000 ms
+--- run 2 (measured) ---
+                                                                                   QUERY PLAN                                                                                   
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=17789.20..18649.57 rows=2830 width=16) (actual time=28.809..32.011 rows=7.00 loops=1)
+   Group Key: (date_trunc('day'::text, borrowed_on))
+   Buffers: shared hit=10326
+   ->  Gather Merge  (cost=17789.20..18580.24 rows=6792 width=16) (actual time=28.788..31.990 rows=21.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=10326
+         ->  Sort  (cost=16789.17..16796.25 rows=2830 width=16) (actual time=26.232..26.233 rows=7.00 loops=3)
+               Sort Key: (date_trunc('day'::text, borrowed_on))
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=10326
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=16591.54..16626.92 rows=2830 width=16) (actual time=26.208..26.216 rows=7.00 loops=3)
+                     Group Key: date_trunc('day'::text, borrowed_on)
+                     Batches: 1  Memory Usage: 97kB
+                     Buffers: shared hit=10310
+                     Worker 0:  Batches: 1  Memory Usage: 97kB
+                     Worker 1:  Batches: 1  Memory Usage: 97kB
+                     ->  Parallel Seq Scan on loan l  (cost=0.00..16570.51 rows=4206 width=8) (actual time=0.016..25.590 rows=3196.00 loops=3)
+                           Filter: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                           Rows Removed by Filter: 330137
+                           Buffers: shared hit=10310
+ Planning Time: 0.089 ms
+ Execution Time: 32.061 ms
+(25 rows)
+
+Time: 32.566 ms
+=== Citus 02.2 Create the Component C B-tree on the local table ===
+CREATE INDEX
+Time: 693.044 ms
+ANALYZE
+Time: 158.595 ms
+=== Citus 02.3 Single-node (local table): Q1 WITH index ===
+--- run 1 (warm-up) ---
+                                                                                  QUERY PLAN                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=10972.22..10979.21 rows=2794 width=16) (actual time=10.025..10.028 rows=7.00 loops=1)
+   Sort Key: (date_trunc('day'::text, borrowed_on))
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=6691 read=12
+   ->  HashAggregate  (cost=10777.37..10812.29 rows=2794 width=16) (actual time=10.010..10.018 rows=7.00 loops=1)
+         Group Key: date_trunc('day'::text, borrowed_on)
+         Batches: 1  Memory Usage: 97kB
+         Buffers: shared hit=6691 read=12
+         ->  Bitmap Heap Scan on loan l  (cost=130.11..10731.67 rows=9140 width=8) (actual time=1.715..8.755 rows=9588.00 loops=1)
+               Recheck Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+               Heap Blocks: exact=6691
+               Buffers: shared hit=6691 read=12
+               ->  Bitmap Index Scan on idx_citus_loan_borrowed_on  (cost=0.00..127.83 rows=9140 width=0) (actual time=0.831..0.832 rows=9588.00 loops=1)
+                     Index Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                     Index Searches: 1
+                     Buffers: shared read=12
+ Planning:
+   Buffers: shared hit=8 read=1
+ Planning Time: 0.357 ms
+ Execution Time: 10.246 ms
+(20 rows)
+
+Time: 11.142 ms
+--- run 2 (measured) ---
+                                                                                  QUERY PLAN                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=10972.22..10979.21 rows=2794 width=16) (actual time=12.246..12.249 rows=7.00 loops=1)
+   Sort Key: (date_trunc('day'::text, borrowed_on))
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=6703
+   ->  HashAggregate  (cost=10777.37..10812.29 rows=2794 width=16) (actual time=12.232..12.240 rows=7.00 loops=1)
+         Group Key: date_trunc('day'::text, borrowed_on)
+         Batches: 1  Memory Usage: 97kB
+         Buffers: shared hit=6703
+         ->  Bitmap Heap Scan on loan l  (cost=130.11..10731.67 rows=9140 width=8) (actual time=1.393..10.697 rows=9588.00 loops=1)
+               Recheck Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+               Heap Blocks: exact=6691
+               Buffers: shared hit=6703
+               ->  Bitmap Index Scan on idx_citus_loan_borrowed_on  (cost=0.00..127.83 rows=9140 width=0) (actual time=0.616..0.617 rows=9588.00 loops=1)
+                     Index Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                     Index Searches: 1
+                     Buffers: shared hit=12
+ Planning Time: 0.132 ms
+ Execution Time: 12.307 ms
+(18 rows)
+
+Time: 12.849 ms
+              status               
+-----------------------------------
+ Single-node measurements captured
+(1 row)
+
+Time: 0.303 ms

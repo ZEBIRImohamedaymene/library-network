@@ -1,0 +1,169 @@
+Pager usage is off.
+Timing is on.
+=== Citus 04.1 Distributed: Q1 WITH index ===
+--- run 1 (warm-up) ---
+                                                                                           QUERY PLAN                                                                                           
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=511.14..511.64 rows=200 width=16) (actual time=36.448..36.449 rows=7.00 loops=1)
+   Sort Key: remote_scan.day
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=78
+   ->  HashAggregate  (cost=500.00..503.50 rows=200 width=16) (actual time=36.417..36.419 rows=7.00 loops=1)
+         Group Key: remote_scan.day
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared hit=75
+         ->  Custom Scan (Citus Adaptive)  (cost=0.00..0.00 rows=100000 width=16) (actual time=36.395..36.398 rows=56.00 loops=1)
+               Task Count: 8
+               Tuple data received from nodes: 896 bytes
+               Tasks Shown: One of 8
+               ->  Task
+                     Tuple data received from node: 112 bytes
+                     Node: host=citus-worker-1 port=5432 dbname=advdb
+                     ->  HashAggregate  (cost=1385.37..1397.99 rows=1010 width=16) (actual time=3.820..3.828 rows=7.00 loops=1)
+                           Group Key: date_trunc('day'::text, borrowed_on)
+                           Batches: 1  Memory Usage: 65kB
+                           Buffers: shared hit=834
+                           ->  Bitmap Heap Scan on loan_102010 l  (cost=20.94..1379.20 rows=1234 width=8) (actual time=0.295..3.452 rows=1216.00 loops=1)
+                                 Recheck Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                                 Heap Blocks: exact=831
+                                 Buffers: shared hit=834
+                                 ->  Bitmap Index Scan on idx_citus_loan_borrowed_on_102010  (cost=0.00..20.63 rows=1234 width=0) (actual time=0.159..0.160 rows=1216.00 loops=1)
+                                       Index Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                                       Index Searches: 1
+                                       Buffers: shared hit=3
+                         Planning:
+                           Buffers: shared hit=162
+                         Planning Time: 0.852 ms
+                         Execution Time: 3.927 ms
+               Buffers: shared hit=75
+ Planning:
+   Buffers: shared hit=404 read=2
+ Planning Time: 4.142 ms
+ Execution Time: 36.565 ms
+(36 rows)
+
+Time: 42.833 ms
+--- run 2 (measured) ---
+                                                                                           QUERY PLAN                                                                                           
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=511.14..511.64 rows=200 width=16) (actual time=13.170..13.172 rows=7.00 loops=1)
+   Sort Key: remote_scan.day
+   Sort Method: quicksort  Memory: 25kB
+   ->  HashAggregate  (cost=500.00..503.50 rows=200 width=16) (actual time=13.159..13.161 rows=7.00 loops=1)
+         Group Key: remote_scan.day
+         Batches: 1  Memory Usage: 32kB
+         ->  Custom Scan (Citus Adaptive)  (cost=0.00..0.00 rows=100000 width=16) (actual time=13.138..13.141 rows=56.00 loops=1)
+               Task Count: 8
+               Tuple data received from nodes: 896 bytes
+               Tasks Shown: One of 8
+               ->  Task
+                     Tuple data received from node: 112 bytes
+                     Node: host=citus-worker-2 port=5432 dbname=advdb
+                     ->  HashAggregate  (cost=1359.58..1371.33 rows=940 width=16) (actual time=2.327..2.336 rows=7.00 loops=1)
+                           Group Key: date_trunc('day'::text, borrowed_on)
+                           Batches: 1  Memory Usage: 65kB
+                           Buffers: shared hit=805
+                           ->  Bitmap Heap Scan on loan_102011 l  (cost=19.86..1353.93 rows=1129 width=8) (actual time=0.183..2.003 rows=1156.00 loops=1)
+                                 Recheck Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                                 Heap Blocks: exact=802
+                                 Buffers: shared hit=805
+                                 ->  Bitmap Index Scan on idx_citus_loan_borrowed_on_102011  (cost=0.00..19.58 rows=1129 width=0) (actual time=0.092..0.092 rows=1156.00 loops=1)
+                                       Index Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                                       Index Searches: 1
+                                       Buffers: shared hit=3
+                         Planning Time: 0.078 ms
+                         Execution Time: 2.371 ms
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.756 ms
+ Execution Time: 13.278 ms
+(31 rows)
+
+Time: 14.665 ms
+=== Citus 04.2 Drop the borrowed_on index on the distributed table ===
+DROP INDEX
+Time: 29.549 ms
+ANALYZE
+Time: 223.585 ms
+=== Citus 04.3 Distributed: Q1 WITHOUT index ===
+--- run 1 (warm-up) ---
+                                                                                      QUERY PLAN                                                                                      
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=511.14..511.64 rows=200 width=16) (actual time=46.390..46.391 rows=7.00 loops=1)
+   Sort Key: remote_scan.day
+   Sort Method: quicksort  Memory: 25kB
+   ->  HashAggregate  (cost=500.00..503.50 rows=200 width=16) (actual time=46.380..46.382 rows=7.00 loops=1)
+         Group Key: remote_scan.day
+         Batches: 1  Memory Usage: 32kB
+         ->  Custom Scan (Citus Adaptive)  (cost=0.00..0.00 rows=100000 width=16) (actual time=46.358..46.361 rows=56.00 loops=1)
+               Task Count: 8
+               Tuple data received from nodes: 896 bytes
+               Tasks Shown: One of 8
+               ->  Task
+                     Tuple data received from node: 112 bytes
+                     Node: host=citus-worker-1 port=5432 dbname=advdb
+                     ->  HashAggregate  (cost=3183.49..3195.82 rows=986 width=16) (actual time=16.900..16.905 rows=7.00 loops=1)
+                           Group Key: date_trunc('day'::text, borrowed_on)
+                           Batches: 1  Memory Usage: 65kB
+                           Buffers: shared hit=1304
+                           ->  Seq Scan on loan_102016 l  (cost=0.00..3177.51 rows=1197 width=8) (actual time=0.024..16.591 rows=1146.00 loops=1)
+                                 Filter: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                                 Rows Removed by Filter: 123555
+                                 Buffers: shared hit=1304
+                         Planning:
+                           Buffers: shared hit=147
+                         Planning Time: 0.659 ms
+                         Execution Time: 16.967 ms
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.509 ms
+ Execution Time: 46.440 ms
+(29 rows)
+
+Time: 47.997 ms
+--- run 2 (measured) ---
+                                                                                      QUERY PLAN                                                                                      
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=511.14..511.64 rows=200 width=16) (actual time=36.688..36.689 rows=7.00 loops=1)
+   Sort Key: remote_scan.day
+   Sort Method: quicksort  Memory: 25kB
+   ->  HashAggregate  (cost=500.00..503.50 rows=200 width=16) (actual time=36.679..36.682 rows=7.00 loops=1)
+         Group Key: remote_scan.day
+         Batches: 1  Memory Usage: 32kB
+         ->  Custom Scan (Citus Adaptive)  (cost=0.00..0.00 rows=100000 width=16) (actual time=36.653..36.656 rows=56.00 loops=1)
+               Task Count: 8
+               Tuple data received from nodes: 896 bytes
+               Tasks Shown: One of 8
+               ->  Task
+                     Tuple data received from node: 112 bytes
+                     Node: host=citus-worker-1 port=5432 dbname=advdb
+                     ->  HashAggregate  (cost=3189.72..3201.19 rows=917 width=16) (actual time=13.863..13.866 rows=7.00 loops=1)
+                           Group Key: date_trunc('day'::text, borrowed_on)
+                           Batches: 1  Memory Usage: 49kB
+                           Buffers: shared hit=1304
+                           ->  Seq Scan on loan_102014 l  (cost=0.00..3184.24 rows=1096 width=8) (actual time=0.031..13.541 rows=1219.00 loops=1)
+                                 Filter: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+                                 Rows Removed by Filter: 123948
+                                 Buffers: shared hit=1304
+                         Planning:
+                           Buffers: shared hit=145
+                         Planning Time: 0.460 ms
+                         Execution Time: 13.922 ms
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.459 ms
+ Execution Time: 36.729 ms
+(29 rows)
+
+Time: 38.353 ms
+=== Citus 04.4 Restore the borrowed_on index ===
+CREATE INDEX
+Time: 354.486 ms
+ANALYZE
+Time: 279.633 ms
+                      status                       
+---------------------------------------------------
+ Distributed measurements captured; index restored
+(1 row)
+
+Time: 0.316 ms

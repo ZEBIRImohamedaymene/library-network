@@ -1,0 +1,38 @@
+Pager usage is off.
+Timing is on.
+=== Citus 03.1 Distribute library.loan by loan_id ===
+SET
+Time: 0.852 ms
+SET
+Time: 0.129 ms
+NOTICE:  Copying data from local table...
+NOTICE:  copying the data has completed
+DETAIL:  The local data in the table is no longer visible, but is still on disk.
+HINT:  To remove the local data, run: SELECT truncate_local_data_after_distributing_table($$library.loan$$)
+ create_distributed_table 
+--------------------------
+ 
+(1 row)
+
+Time: 10585.408 ms (00:10.585)
+ truncate_local_data_after_distributing_table 
+----------------------------------------------
+ 
+(1 row)
+
+Time: 23.551 ms
+ANALYZE
+Time: 202.625 ms
+=== Citus 03.2 Distributed table metadata ===
+  table_name  | citus_table_type | distribution_column | shard_count | table_size 
+--------------+------------------+---------------------+-------------+------------
+ library.loan | distributed      | loan_id             |           8 | 112 MB
+(1 row)
+
+Time: 20.406 ms
+           status            
+-----------------------------
+ library.loan is distributed
+(1 row)
+
+Time: 0.330 ms

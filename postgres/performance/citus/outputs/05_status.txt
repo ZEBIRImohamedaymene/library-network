@@ -1,0 +1,33 @@
+Pager usage is off.
+=== Citus 05.1 Cluster membership ===
+    nodename    | nodeport | noderole | isactive 
+----------------+----------+----------+----------
+ citus          |     5432 | primary  | t
+ citus-worker-1 |     5432 | primary  | t
+ citus-worker-2 |     5432 | primary  | t
+(3 rows)
+
+=== Citus 05.2 Distributed table metadata ===
+  table_name  | citus_table_type | distribution_column | shard_count | table_size 
+--------------+------------------+---------------------+-------------+------------
+ library.loan | distributed      | loan_id             |           8 | 110 MB
+(1 row)
+
+=== Citus 05.3 Shard placement across the two workers ===
+    nodename    | nodeport | shards | shard_bytes 
+----------------+----------+--------+-------------
+ citus-worker-1 |     5432 |      4 | 55 MB
+ citus-worker-2 |     5432 |      4 | 55 MB
+(2 rows)
+
+=== Citus 05.4 Row count through the coordinator ===
+  loans  
+---------
+ 1000000
+(1 row)
+
+        status         
+-----------------------
+ Citus status captured
+(1 row)
+

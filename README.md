@@ -1,20 +1,22 @@
 # Library Network — Advanced Databases Capstone (Components A, B & C)
 
 **Scope:** Component A (PostgreSQL object-relational core), Component B
-(MongoDB catalogue) and Component C (performance & tuning study). The slide
-deck is **intentionally not included**, as requested.
+(MongoDB catalogue), Component C (performance & tuning study) and the optional
+Citus distribution bonus. The slide deck is **intentionally not included**, as
+requested.
 
 The project runs on the exact engines of the official course lab —
 `postgres:18` and `mongo:8` — with the same credentials. The original
 `../advdb-lab` directory is **not modified**. This folder contains its own
 compose file only so that a clean `docker compose down -v && docker compose up -d`
-rebuilds this project on its own.
+rebuilds this project on its own. The Citus bonus is an **opt-in profile** and
+does not start with that normal `up`.
 
 ## 1. Directory structure
 
 ```
 library-network/
-├── docker-compose.yml              # postgres:18 + mongo:8 (lab versions)
+├── docker-compose.yml              # postgres:18 + mongo:8 (+ opt-in Citus profile)
 ├── postgres/
 │   ├── initdb/                     # auto-run on first PostgreSQL start
 │   │   ├── 01_schema.sql           # 12 3NF tables, types, inheritance
@@ -34,14 +36,23 @@ library-network/
 │       ├── 04_measure_after.sql    # the same three queries, tuned
 │       ├── 05_index_sizes.sql      # storage cost of every index
 │       ├── 06_write_cost.sql       # real and isolated write-cost benchmarks
-│       └── outputs/                # captured output from a real run
+│       ├── outputs/                # captured output from a real run
+│       └── citus/                  # Component C bonus — opt-in Citus profile
+│           ├── run_citus.sh        # single-node vs distributed pipeline
+│           ├── 00_cluster.sql      # extension + coordinator/worker registration
+│           ├── 01_build_local.sql  # local 1,000,000-loan table
+│           ├── 02_measure_local.sql     # Q1, single node, before/after index
+│           ├── 03_distribute.sql   # create_distributed_table + 8 shards
+│           ├── 04_measure_distributed.sql  # Q1, distributed, before/after
+│           ├── 05_status.sql       # cluster, shard placement, row count
+│           └── outputs/            # captured output from a real run
 ├── mongo/
 │   ├── initdb/01_catalog.js        # native catalogue + indexes, auto-run
 │   └── queries/01_catalog_queries.js
 ├── docs/verification/              # captured real output (no invented results)
 ├── report/
 │   ├── REPORT.md                   # written report (Components A & B)
-│   └── performance_results.md      # Component C study: plans, timings, trade-offs
+│   └── performance_results.md      # Component C + Citus bonus study
 └── README.md
 ```
 
@@ -133,7 +144,57 @@ study with the before/after table and the trade-off discussion is
 > The volume generator is meant for the performance study only. To return to
 > the A/B baseline data, rebuild with `docker compose down -v && docker compose up -d`.
 
-## 7. How the two databases relate
+## 7. Optional bonus — Citus distribution (opt-in)
+
+The bonus distributes one hot table with Citus and compares the same query
+single-node vs distributed. It runs on a **separate, opt-in stack** so that a
+normal `docker compose up -d` and the A/B data are never affected:
+
+```bash
+docker compose --profile citus up -d
+bash postgres/performance/citus/run_citus.sh
+```
+
+The profile starts one coordinator (`library-network-citus`, host port **5433**
+to avoid the main PostgreSQL) and two workers, all on
+`citusdata/citus:15.0-pg18` (Citus 15, PostgreSQL 18.7), with their own
+volumes. The pipeline:
+
+1. registers the coordinator and both workers (`citus_add_node`);
+2. rebuilds `library.loan` as a **local** 1,000,000-row table on the
+   coordinator and measures Q1 without and with the `borrowed_on` B-tree;
+3. distributes the table by `loan_id` into **8 hash shards** (4 per worker,
+   ~55 MB each) with `create_distributed_table`;
+4. repeats Q1 on the distributed table with and without the index, then
+   restores it;
+5. captures cluster membership, shard placement and the row count.
+
+All output is written to `postgres/performance/citus/outputs/`. Measured result
+(details, plans and interpretation in `report/performance_results.md` §9):
+
+| Setup | Q1 without index | Q1 with index |
+|---|---:|---:|
+| Single node (coordinator, local table) | 32.061 ms | 12.307 ms |
+| Distributed (8 shards / 2 workers) | 36.729 ms | 13.278 ms |
+
+The index helps in both setups (2.6–2.8×), but distribution is slightly
+**slower** here: Q1 filters `borrowed_on`, not the distribution key, so all 8
+shards run and coordinator overhead (~11 ms over a 2.4 ms worker task)
+dominates. The report explains when Citus would win (shard pruning on the
+distribution column, more hosts, data larger than one node).
+
+To stop the bonus stack without touching the main containers:
+
+```bash
+docker compose --profile citus stop          # keep the bonus data
+docker compose --profile citus down -v       # remove the bonus stack and volumes
+```
+
+> `docker compose down` without a profile also removes the Citus containers if
+> they are running. The daily A/B workflow (`up -d`, `ps`, `down -v`) is
+> otherwise unchanged.
+
+## 8. How the two databases relate
 
 PostgreSQL is the transactional backbone: branches, members, titles, copies,
 loans, reservations and fines live there with full ACID guarantees.
@@ -146,7 +207,7 @@ shape and the query workload differ. The MongoDB `holdings` snapshot is
 derived from the same copy-numbering rule as PostgreSQL (three copies per
 title, open loans on copy ids with `id % 25 IN (0,1,2,3,4)`).
 
-## 8. Deliverables map
+## 9. Deliverables map
 
 | PDF requirement | Where |
 |---|---|
@@ -162,4 +223,5 @@ title, open loans on copy ids with `id % 25 IN (0,1,2,3,4)`).
 | Three queries measured with `EXPLAIN (ANALYZE, BUFFERS)` before tuning | `postgres/performance/02_measure_before.sql`, `outputs/02_measure_before.txt` |
 | Correct indexes incl. GIN, re-measured with before/after report | `postgres/performance/03_indexes.sql`, `04_measure_after.sql`, `report/performance_results.md` §6 |
 | Index trade-off discussed (storage + write cost) | `postgres/performance/05_index_sizes.sql`, `06_write_cost.sql`, `report/performance_results.md` §7 |
-| Final checklist | `report/REPORT.md` §6, `report/performance_results.md` §9 |
+| Bonus: Citus distribution of a hot table, single-node vs distributed | `docker-compose.yml` `citus` profile, `postgres/performance/citus/`, `report/performance_results.md` §9 |
+| Final checklist | `report/REPORT.md` §6, `report/performance_results.md` §10 |

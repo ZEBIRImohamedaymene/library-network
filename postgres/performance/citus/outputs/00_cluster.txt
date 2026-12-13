@@ -1,0 +1,31 @@
+Pager usage is off.
+Timing is on.
+=== Citus 00.1 Ensure the extension exists on the coordinator ===
+NOTICE:  extension "citus" already exists, skipping
+CREATE EXTENSION
+Time: 4.733 ms
+=== Citus 00.2 Register the coordinator hostname ===
+ citus_set_coordinator_host 
+----------------------------
+ 
+(1 row)
+
+Time: 48.354 ms
+=== Citus 00.3 Register the two workers (skip if already present) ===
+DO
+Time: 5.062 ms
+=== Citus 00.4 Cluster membership ===
+    nodename    | nodeport | noderole | isactive 
+----------------+----------+----------+----------
+ citus          |     5432 | primary  | t
+ citus-worker-1 |     5432 | primary  | t
+ citus-worker-2 |     5432 | primary  | t
+(3 rows)
+
+Time: 1.180 ms
+       status        
+---------------------
+ Citus cluster ready
+(1 row)
+
+Time: 0.182 ms

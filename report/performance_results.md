@@ -6,13 +6,19 @@
 This document is the written report for **Component C** of the capstone. It
 complements `report/REPORT.md`, which covers Components A (PostgreSQL
 object-relational core) and B (MongoDB catalogue). Nothing in the schema, the
-seed data of A/B, the MongoDB model or the Docker images was changed for this
-study: Component C only **adds** indexes and a separate, idempotent volume
+seed data of A/B, the MongoDB model or the A/B Docker images was changed for
+this study: Component C only **adds** indexes and a separate, idempotent volume
 generator to the existing `library` database and measures the result.
 
-Every number below comes from an execution on the standard lab image
-(`postgres:18`, PostgreSQL 18.6) with unchanged server settings. Raw output is
-in `postgres/performance/outputs/`; no result was hand-written.
+The optional **Citus distribution bonus** is documented in §9. It runs on a
+separate, opt-in compose stack with its own rebuilt `library.loan` table, so it
+does not change the A/B schema, the Docker setup or any number in §1–§8.
+
+Every number in §1–§8 comes from an execution on the standard lab image
+(`postgres:18`, PostgreSQL 18.6) with unchanged server settings. The §9 numbers
+come from the Citus 15 / PostgreSQL 18.7 bonus stack and are labelled there.
+Raw output is in `postgres/performance/outputs/` and
+`postgres/performance/citus/outputs/`; no result was hand-written.
 
 ---
 
@@ -404,7 +410,196 @@ queries. The lasting changes are the indexes and the generated rows.
 
 ---
 
-## 9. Component C requirement checklist
+## 9. Optional bonus — distributing the hot table with Citus
+
+The bonus asks for one hot table to be distributed with Citus and for the
+same query to be compared between a single-node and a distributed setup. This
+was done on a **separate, opt-in stack** so that Components A, B and the main
+study above are untouched:
+
+```bash
+docker compose --profile citus up -d       # 1 coordinator + 2 workers
+bash postgres/performance/citus/run_citus.sh
+```
+
+A normal `docker compose up -d` still starts only PostgreSQL and MongoDB: the
+three Citus services exist only under the `citus` profile (see
+`docker-compose.yml`). The coordinator is published on host port **5433** to
+avoid the main PostgreSQL on 5432. The image is
+`citusdata/citus:15.0-pg18` (Citus 15, PostgreSQL 18.7), the closest Citus
+build to the lab's PostgreSQL 18. The bonus cluster uses its own volumes and
+its own rebuilt `library.loan` table; it does not read the host database.
+
+### 9.1 Cluster and table setup
+
+The coordinator is registered with its compose hostname, then the two workers
+are added (script `citus/00_cluster.sql`, idempotent):
+
+```sql
+CREATE EXTENSION IF NOT EXISTS citus;
+SELECT citus_set_coordinator_host('citus', 5432);
+SELECT citus_add_node('citus-worker-1', 5432);
+SELECT citus_add_node('citus-worker-2', 5432);
+```
+
+`pg_dist_node` then contains one coordinator and two workers
+(`outputs/citus/00_cluster.txt`). `library.loan` is rebuilt on the coordinator
+as a **plain local table** with the same deterministic 1,000,000-loan volume
+and the same weekly-circulation shape as Component C
+(`citus/01_build_local.sql`), measured, and only then distributed:
+
+```sql
+SET citus.shard_count = 8;
+SET citus.shard_replication_factor = 1;
+SELECT create_distributed_table('library.loan', 'loan_id');
+SELECT truncate_local_data_after_distributing_table('library.loan');
+```
+
+The result (`outputs/citus/05_status.txt`) is a hash-distributed table with
+**8 shards**, 4 per worker, about **55 MB per worker** and **1,000,000 rows**
+read through the coordinator:
+
+| Cluster node | Role | Shards | Shard bytes |
+|---|---|---:|---:|
+| `citus` | coordinator | — | — |
+| `citus-worker-1` | worker | 4 | 55 MB |
+| `citus-worker-2` | worker | 4 | 55 MB |
+
+`loan_id` is the primary key and is uniformly distributed, so hash
+distribution gives two balanced shards sets. It is **not** the column Q1
+filters on, which matters for the interpretation below.
+
+### 9.2 The same query, four states
+
+The bonus reuses **Q1** exactly (weekly circulation by day). It was measured
+with `EXPLAIN (ANALYZE, BUFFERS)` in two states on the single-node table
+(without and with the `borrowed_on` B-tree), and in the same two states after
+distribution. As in §4/§6, each query runs twice and the second, warm run is
+reported. Raw plans: `outputs/citus/02_measure_local.txt` and
+`outputs/citus/04_measure_distributed.txt`; the extracted timings are in
+`outputs/citus/06_timing_summary.txt`.
+
+| Setup | `borrowed_on` B-tree | Plan (measured run) | Execution time |
+|---|---|:---|---:|
+| Single node — local table on coordinator | no | `Parallel Seq Scan on loan`, 1,000,000 rows, 9,588 kept | **32.061 ms** |
+| Single node — local table on coordinator | yes | `Bitmap Index Scan` → `Bitmap Heap Scan`, 6,691 heap blocks | **12.307 ms** |
+| Distributed — 8 shards on 2 workers | yes | `Custom Scan (Citus Adaptive)`, `Task Count: 8`, 896 bytes returned; worker task 2.371 ms | **13.278 ms** |
+| Distributed — 8 shards on 2 workers | no | `Custom Scan (Citus Adaptive)`, `Task Count: 8`; per-shard `Seq Scan`, 123,948 rows filtered; worker task 13.922 ms | **36.729 ms** |
+
+Key plan evidence:
+
+```
+Single node, indexed:
+  ->  Bitmap Index Scan on idx_citus_loan_borrowed_on
+        Index Cond: (borrowed_on >= ... AND borrowed_on < ...)
+  Execution Time: 12.307 ms
+
+Distributed, indexed:
+  ->  Custom Scan (Citus Adaptive)
+        Task Count: 8
+        Tuple data received from nodes: 896 bytes
+        ->  Task ... Node: host=citus-worker-2
+              ->  Bitmap Heap Scan on loan_102011 l
+                    ->  Bitmap Index Scan on idx_citus_loan_borrowed_on_102011
+              Execution Time: 2.371 ms         (worker task)
+  Execution Time: 13.278 ms                    (coordinator total)
+
+Distributed, no index:
+        Task Count: 8
+        ->  Task ... ->  Seq Scan on loan_102014 l
+              Rows Removed by Filter: 123948
+              Execution Time: 13.922 ms        (worker task)
+  Execution Time: 36.729 ms                    (coordinator total)
+```
+
+Within the bonus, the index effect is consistent and large: **2.6×** faster on
+the single node (32.061 → 12.307 ms) and **2.8×** faster when distributed
+(36.729 → 13.278 ms). Distribution itself did **not** make this query faster:
+
+- distributed indexed (13.278 ms) is **7.9 % slower** than single-node indexed
+  (12.307 ms);
+- distributed unindexed (36.729 ms) is **14.6 % slower** than single-node
+  unindexed (32.061 ms).
+
+### 9.3 Why distribution did not help Q1
+
+The measured cause is visible in the plans, and it is the expected one:
+
+1. **No shard pruning.** Q1 filters `borrowed_on`, but the table is
+   distributed by `loan_id`. All 8 shards contain rows for the target week, so
+   `Task Count: 8` means every shard must run. A distribution column can only
+   prune work when the query filters on that same column.
+2. **Coordination costs more than the work saved.** The indexed worker task
+   finishes in 2.371 ms, but the coordinator reports 13.278 ms: roughly 11 ms
+   of planning, fan-out, task management and result combination for only 896
+   bytes returned. Two workers on one Docker Desktop VM also share the same
+   CPU and disk, so eight shard tasks compete for the same cores rather than
+   adding hardware.
+3. **The dataset fits in memory.** The distributed table is about 110 MB
+   across both workers. There is no I/O bottleneck for parallelism to hide;
+   the single-node buffer cache already answers Q1 in 12 ms.
+
+The honest conclusion is that **Citus is not a faster single-node PostgreSQL
+for this workload**; it is a way to scale beyond one node. It would win when
+(a) the table is larger than one machine's memory/disk, (b) more workers run
+on separate hosts, or (c) the query filters on the distribution column — for
+example distributing `loan` by `branch_id` for branch-scoped reports, or by
+`borrowed_on` for time-window queries, so Citus can prune to one or a few
+shards. Choosing `loan_id` here prioritises even shard sizes and point
+lookups over Q1 pruning, which is exactly the trade-off the measurements show.
+
+### 9.4 Caveats
+
+- The bonus runs with `shard_replication_factor = 1`: there is no standby
+  copy and no failover test. It demonstrates distribution, not high
+  availability.
+- Trust authentication (`POSTGRES_HOST_AUTH_METHOD: trust`) is enabled **only**
+  inside the isolated Citus containers, because `citus_add_node` must connect
+  from the coordinator to the workers. Components A and B keep their original
+  password authentication.
+- All three Citus nodes share one Docker Desktop VM, so worker "parallelism"
+  consumes the same physical resources. Absolute times vary by 10–20 % between
+  runs, as in §7.2.
+- These numbers are **not** mixed into the Component C baseline/after table:
+  the Citus table is a separately built 1,000,000-row table, and its indexed
+  plan uses a `Bitmap Heap Scan` rather than Component C's `Index Only Scan`,
+  so cross-table millisecond comparisons would not be like-for-like. The
+  controlled comparison is the one inside the bonus — same Citus coordinator,
+  same table, same query, before/after index and before/after distribution.
+
+### 9.5 Reproducing and stopping the bonus
+
+```bash
+# from library-network/
+docker compose --profile citus up -d
+bash postgres/performance/citus/run_citus.sh
+
+# keep the bonus data for inspection
+docker compose --profile citus stop
+
+# remove the bonus stack and its volumes
+docker compose --profile citus down -v
+```
+
+| File | Content |
+|---|---|
+| `postgres/performance/citus/00_cluster.sql` | extension + coordinator/worker registration |
+| `postgres/performance/citus/01_build_local.sql` | local 1,000,000-loan table |
+| `postgres/performance/citus/02_measure_local.sql` | Q1 before/after index, single node |
+| `postgres/performance/citus/03_distribute.sql` | `create_distributed_table`, 8 shards |
+| `postgres/performance/citus/04_measure_distributed.sql` | Q1 before/after index, distributed |
+| `postgres/performance/citus/05_status.sql` | cluster, shard placement, row count |
+| `postgres/performance/citus/run_citus.sh` | runs the whole bonus pipeline |
+| `postgres/performance/citus/outputs/` | captured output from a real run |
+
+The scripts are idempotent: `01_build_local.sql` drops and rebuilds the
+bonus table, and `03_distribute.sql` can re-distribute it. The bonus stack is
+independent of the A/B containers, so it can be left running or removed
+without affecting the main project.
+
+---
+
+## 10. Component C requirement checklist
 
 | PDF requirement | Status | Evidence |
 |---|:---:|---|
@@ -413,12 +608,12 @@ queries. The lasting changes are the indexes and the generated rows.
 | Correct indexes added, including a GIN index | **Met** | 3 B-trees + 1 partial B-tree + 1 GIN on `title(subjects)`; `03_indexes.sql` |
 | Re-measured and before/after reported | **Met** | §6 table: 13.2×, 762×, 351×; `outputs/04_measure_after.txt` |
 | One index trade-off discussed | **Met** | §7: 21.2 MiB storage and 11–14 µs/row write cost, plus partial-index and GIN notes |
-| Code rebuilds from `down -v` / `up` with README | **Met** | `README.md` §2 and §8; volume and index scripts are idempotent |
-| Bonus: Citus distribution | Not attempted | Out of scope for this submission |
+| Code rebuilds from `down -v` / `up` with README | **Met** | `README.md` §2, §6 and §7; volume, index and Citus scripts are idempotent |
+| Bonus: Citus distribution | **Met (bonus)** | §9: `library.loan` distributed by `loan_id` into 8 shards on 2 workers; Q1 single-node 32.061 → 12.307 ms, distributed 36.729 → 13.278 ms; `postgres/performance/citus/` |
 
 ---
 
-## 10. Reflection
+## 11. Reflection
 
 The surprising result is Q2: a `LIMIT 50` on a 1,000,000-row table cost
 **811 ms** before tuning because the plan sorted the whole returned history.
