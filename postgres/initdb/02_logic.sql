@@ -19,7 +19,7 @@ AS $$
 $$;
 
 -- ---------------------------------------------------------------------------
--- Function 1: derived business value — how many copies can be borrowed now.
+-- Function 1: derived business value — how many copies can be borrowed now( disponible ).
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION library.available_copies(p_title_id INT)
 RETURNS INT LANGUAGE plpgsql STABLE
@@ -42,7 +42,7 @@ END;
 $$;
 
 -- ---------------------------------------------------------------------------
--- Function 2: derived value used by the librarian dashboard / fine collection.
+-- Function 2: derived value used by the librarian dashboard / fine collection( total t3 ghramat t3 li salf l ktab ) .
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION library.member_fines(p_member_id INT)
 RETURNS NUMERIC LANGUAGE plpgsql STABLE
@@ -90,10 +90,12 @@ DECLARE
     v_active  INT;
     v_loan_id BIGINT;
 BEGIN
+    --ida kan member_id wla copy_id null, nkatbou exception
     IF p_member_id IS NULL OR p_copy_id IS NULL THEN
         RAISE EXCEPTION 'member_id and copy_id are required'
             USING ERRCODE = '22004';
     END IF;
+    -- ida kant i3ara t3 l loan_days kharjat 3la 60 wla 1, nkatbou exception
     IF p_loan_days IS NULL OR p_loan_days NOT BETWEEN 1 AND 60 THEN
         RAISE EXCEPTION 'loan duration must be between 1 and 60 days'
             USING ERRCODE = '22023';
@@ -104,21 +106,22 @@ BEGIN
     FROM library.member
     WHERE member_id = p_member_id
     FOR UPDATE;
-
+    -- nata1kdou bli member kayn, wla nkatbou exception
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Member % does not exist', p_member_id
             USING ERRCODE = '23503';
     END IF;
+    -- hna nconfarmiw bli status dyal member huwa active, wla nkatbou exception ( ida kan suspended wla banned)
     IF v_member.status <> 'active' THEN
         RAISE EXCEPTION 'Member % is % and cannot borrow', p_member_id, v_member.status
             USING ERRCODE = '23514';
     END IF;
-
+    -- hna n7ssbou ch7al dyal loans kayn 3nd member f l status dyalhom huwa active wla overdue  
     SELECT count(*)::INT INTO v_active
     FROM library.loan
     WHERE member_id = p_member_id
       AND status IN ('active', 'overdue');
-
+    -- hna nconfarmiw bli member ma wslch l limit dyal loans, wla nkatbou exception
     IF v_active >= v_member.max_loans THEN
         RAISE EXCEPTION 'Member % has reached the loan limit (%)', p_member_id, v_member.max_loans
             USING ERRCODE = '23514';
@@ -129,11 +132,12 @@ BEGIN
     FROM library.copy
     WHERE copy_id = p_copy_id
     FOR UPDATE;
-
+    -- hna nconfarmiw bli copy kayn, wla nkatbou exception
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Copy % does not exist', p_copy_id
             USING ERRCODE = '23503';
     END IF;
+    -- hna nconfarmiw bli status dyal copy huwa available, wla nkatbou exception ( ida kan on_loan wla lost)
     IF v_copy.status <> 'available' THEN
         RAISE EXCEPTION 'Copy % is not available (status %)', p_copy_id, v_copy.status
             USING ERRCODE = '23514';
@@ -142,16 +146,18 @@ BEGIN
     -- Re-check in the UPDATE itself: under READ COMMITTED the statement sees
     -- the row version current at execution time, so a stale snapshot cannot
     -- overwrite a concurrent state change.
+
+    -- nbadlou status dyal copy mn available l on_loan 
     UPDATE library.copy
     SET status = 'on_loan'
     WHERE copy_id = p_copy_id
-      AND status = 'available';
-
+      AND status = 'available'; -- re-check: if another transaction changed it, this update does nothing
+    -- ida matbadletch status dyal copy, nkatbou exception ( re check failed, copy changed concurrently)
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Copy % changed concurrently; borrow aborted', p_copy_id
             USING ERRCODE = '40001';
     END IF;
-
+    -- nsajlou l loan f table dyal loan, w nreturniw l loan_id
     INSERT INTO library.loan(member_id, copy_id, borrowed_on, due_on)
     VALUES (p_member_id, p_copy_id, now(), now() + make_interval(days => p_loan_days))
     RETURNING loan_id INTO v_loan_id;
@@ -164,6 +170,7 @@ $$;
 -- Companion business operation: returning locks the loan row, stamps the
 -- return, frees the copy, and creates a late fine when applicable.
 -- ---------------------------------------------------------------------------
+-- masoula 3la irja3 l copy 
 CREATE OR REPLACE FUNCTION library.return_copy(p_loan_id BIGINT)
 RETURNS NUMERIC LANGUAGE plpgsql
 SET search_path = library, pg_catalog
@@ -212,6 +219,7 @@ $$;
 -- parent.  Rows physically land in library.loan_event but are visible when
 -- querying library.event_log.
 -- ---------------------------------------------------------------------------
+-- Audit every loan status change (ychouf opertion t3 i3ara w ysaje tarikh automatique).
 CREATE OR REPLACE FUNCTION library.trg_audit_loan()
 RETURNS trigger LANGUAGE plpgsql
 SET search_path = library, pg_catalog
@@ -255,6 +263,7 @@ CREATE TRIGGER trg_audit_loan
 -- while an open loan still points at it (protects the same invariant as the
 -- borrow function from outside that function).
 -- ---------------------------------------------------------------------------
+-- tamna3na nraj3ou status dyal copy l available ila kayn chi loan mazel active wla overdue
 CREATE OR REPLACE FUNCTION library.trg_copy_status_guard()
 RETURNS trigger LANGUAGE plpgsql
 SET search_path = library, pg_catalog
@@ -300,6 +309,7 @@ CREATE TRIGGER trg_normalise_email
 -- explicit BEGIN/COMMIT as well.  It performs three real tasks: flip expired
 -- loans, issue late fines once, and refresh the reporting materialised view.
 -- ---------------------------------------------------------------------------
+-- masoula 3la l batch t3 l library, kayn 3 operations: 1. nbadlou status dyal loans li expired l overdue, 2. ncreatew fines li ma tcreatewch, 3. nrefreshiw l reporting materialized view.
 CREATE OR REPLACE PROCEDURE library.nightly_batch()
 LANGUAGE plpgsql
 SET search_path = library, pg_catalog
@@ -313,7 +323,7 @@ BEGIN
     WHERE status = 'active'
       AND due_on < now();
     GET DIAGNOSTICS v_overdue = ROW_COUNT;
-
+    
     INSERT INTO library.fine(loan_id, amount, issued_on)
     SELECT l.loan_id,
            least(9999.99,

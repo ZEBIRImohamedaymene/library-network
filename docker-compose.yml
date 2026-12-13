@@ -1,14 +1,17 @@
-# Library Network — Polyglot Capstone (Components A and B)
+# Library Network — Polyglot Capstone (Components A and B + optional Citus bonus)
 #
 # This file REUSES the exact engine versions and credentials of the official
 # course lab (../advdb-lab/docker-compose.yml): PostgreSQL 18 and MongoDB 8.
-# The original lab directory is never modified.  Only the two services needed
-# by this project are started, and the init scripts mounted below belong to
-# this project.
+# The original lab directory is never modified.  Only the services needed by
+# this project are started, and the init scripts mounted below belong to this
+# project.
 #
 #   docker compose down -v
 #   docker compose up -d
 #   docker compose ps
+#
+# The Citus services are opt-in and do not start with a normal `up`:
+#   docker compose --profile citus up -d
 #
 # Set PROJECT_DIR=... in README if your compose binary requires -f explicitly.
 
@@ -49,6 +52,71 @@ services:
       - ./mongo/initdb:/docker-entrypoint-initdb.d:ro
     restart: unless-stopped
 
+  # --------------------------------------------------- Citus bonus (opt-in)
+  # One coordinator + two workers, all on the same Citus 15 / PostgreSQL 18
+  # image.  Only the `citus` profile starts them, so a normal `up -d` above
+  # still runs exactly Components A and B.  The coordinator is published on
+  # 5433 to avoid the lab PostgreSQL on 5432.  Trust authentication is used
+  # only inside this isolated bonus stack so that `citus_add_node` can reach
+  # the workers without extra credential files.
+  citus:
+    image: citusdata/citus:15.0-pg18
+    profiles: ["citus"]
+    container_name: library-network-citus
+    environment: &citus_auth
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: student
+      POSTGRES_DB: advdb
+      PGUSER: student
+      PGPASSWORD: student
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5433:5432"
+    volumes:
+      - citusdata:/var/lib/postgresql
+    depends_on:
+      citus-worker-1:
+        condition: service_healthy
+      citus-worker-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U student -d advdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  citus-worker-1:
+    image: citusdata/citus:15.0-pg18
+    profiles: ["citus"]
+    container_name: library-network-citus-worker-1
+    environment: *citus_auth
+    volumes:
+      - citusworker1:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U student -d advdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  citus-worker-2:
+    image: citusdata/citus:15.0-pg18
+    profiles: ["citus"]
+    container_name: library-network-citus-worker-2
+    environment: *citus_auth
+    volumes:
+      - citusworker2:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U student -d advdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
 volumes:
   pgdata:
   mongodata:
+  citusdata:
+  citusworker1:
+  citusworker2:

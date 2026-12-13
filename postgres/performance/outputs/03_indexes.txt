@@ -1,0 +1,53 @@
+Pager usage is off.
+Timing is on.
+SET
+Time: 0.309 ms
+=== C3.1 Create Component C indexes ===
+DROP INDEX
+Time: 0.467 ms
+NOTICE:  index "idx_perf_loan_borrowed_on" does not exist, skipping
+DROP INDEX
+Time: 0.162 ms
+NOTICE:  index "idx_perf_loan_returned_on" does not exist, skipping
+DROP INDEX
+Time: 0.133 ms
+NOTICE:  index "idx_perf_title_subjects" does not exist, skipping
+NOTICE:  index "idx_perf_copy_title" does not exist, skipping
+DROP INDEX
+Time: 0.177 ms
+DROP INDEX
+Time: 0.184 ms
+NOTICE:  index "idx_perf_loan_copy" does not exist, skipping
+CREATE INDEX
+Time: 492.260 ms
+CREATE INDEX
+Time: 484.831 ms
+CREATE INDEX
+Time: 16.811 ms
+CREATE INDEX
+Time: 15.903 ms
+CREATE INDEX
+Time: 465.265 ms
+VACUUM
+Time: 164.348 ms
+VACUUM
+Time: 117.217 ms
+VACUUM
+Time: 104.119 ms
+=== C3.2 Indexes now present ===
+         indexname         |                                                      indexdef                                                      
+---------------------------+--------------------------------------------------------------------------------------------------------------------
+ idx_perf_copy_title       | CREATE INDEX idx_perf_copy_title ON library.copy USING btree (title_id)
+ idx_perf_loan_borrowed_on | CREATE INDEX idx_perf_loan_borrowed_on ON library.loan USING btree (borrowed_on)
+ idx_perf_loan_copy        | CREATE INDEX idx_perf_loan_copy ON library.loan USING btree (copy_id)
+ idx_perf_loan_returned_on | CREATE INDEX idx_perf_loan_returned_on ON library.loan USING btree (returned_on) WHERE (status = 'returned'::text)
+ idx_perf_title_subjects   | CREATE INDEX idx_perf_title_subjects ON library.title USING gin (subjects)
+(5 rows)
+
+Time: 10.284 ms
+           status            
+-----------------------------
+ Component C indexes created
+(1 row)
+
+Time: 0.164 ms

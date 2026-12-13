@@ -1,0 +1,257 @@
+Pager usage is off.
+Timing is on.
+VACUUM
+Time: 198.358 ms
+VACUUM
+Time: 358.131 ms
+VACUUM
+Time: 152.245 ms
+VACUUM
+Time: 47.025 ms
+=== C4.1 Q1 AFTER — weekly circulation report (borrowed_on range) ===
+--- Q1 run 1 (warm-up) ---
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=489.08..496.11 rows=2811 width=16) (actual time=5.095..5.098 rows=7.00 loops=1)
+   Sort Key: (date_trunc('day'::text, borrowed_on))
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1 read=10
+   ->  HashAggregate  (cost=292.92..328.05 rows=2811 width=16) (actual time=5.072..5.085 rows=7.00 loops=1)
+         Group Key: date_trunc('day'::text, borrowed_on)
+         Batches: 1  Memory Usage: 97kB
+         Buffers: shared hit=1 read=10
+         ->  Index Only Scan using idx_perf_loan_borrowed_on on loan l  (cost=0.42..246.28 rows=9327 width=8) (actual time=0.254..4.015 rows=9053.00 loops=1)
+               Index Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+               Heap Fetches: 0
+               Index Searches: 1
+               Buffers: shared hit=1 read=10
+ Planning:
+   Buffers: shared hit=64
+ Planning Time: 0.313 ms
+ Execution Time: 5.143 ms
+(17 rows)
+
+Time: 6.545 ms
+--- Q1 run 2 (measured) ---
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=489.08..496.11 rows=2811 width=16) (actual time=3.654..3.656 rows=7.00 loops=1)
+   Sort Key: (date_trunc('day'::text, borrowed_on))
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=11
+   ->  HashAggregate  (cost=292.92..328.05 rows=2811 width=16) (actual time=3.633..3.646 rows=7.00 loops=1)
+         Group Key: date_trunc('day'::text, borrowed_on)
+         Batches: 1  Memory Usage: 97kB
+         Buffers: shared hit=11
+         ->  Index Only Scan using idx_perf_loan_borrowed_on on loan l  (cost=0.42..246.28 rows=9327 width=8) (actual time=0.031..2.181 rows=9053.00 loops=1)
+               Index Cond: ((borrowed_on >= '2024-09-02 00:00:00+00'::timestamp with time zone) AND (borrowed_on < '2024-09-09 00:00:00+00'::timestamp with time zone))
+               Heap Fetches: 0
+               Index Searches: 1
+               Buffers: shared hit=11
+ Planning Time: 0.186 ms
+ Execution Time: 3.709 ms
+(15 rows)
+
+Time: 4.291 ms
+=== C4.2 Q2 AFTER — latest 50 returns (desk feed, ordered by returned_on) ===
+--- Q2 run 1 (warm-up) ---
+                                                                                      QUERY PLAN                                                                                       
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1.45..10.00 rows=50 width=73) (actual time=2.137..15.044 rows=50.00 loops=1)
+   Buffers: shared hit=414 read=91
+   ->  Nested Loop  (cost=1.45..169939.13 rows=993700 width=73) (actual time=2.131..15.025 rows=50.00 loops=1)
+         Buffers: shared hit=414 read=91
+         ->  Nested Loop  (cost=1.31..147083.15 rows=993700 width=60) (actual time=2.049..14.891 rows=50.00 loops=1)
+               Buffers: shared hit=412 read=91
+               ->  Nested Loop  (cost=1.01..118806.19 rows=993700 width=37) (actual time=1.776..14.290 rows=50.00 loops=1)
+                     Buffers: shared hit=262 read=91
+                     ->  Nested Loop  (cost=0.71..84832.69 rows=993700 width=33) (actual time=0.502..3.581 rows=50.00 loops=1)
+                           Buffers: shared hit=150 read=53
+                           ->  Index Scan Backward using idx_perf_loan_returned_on on loan l  (cost=0.42..59406.94 rows=993700 width=24) (actual time=0.173..2.820 rows=50.00 loops=1)
+                                 Index Searches: 1
+                                 Buffers: shared read=53
+                           ->  Memoize  (cost=0.29..0.31 rows=1 width=17) (actual time=0.014..0.014 rows=1.00 loops=50)
+                                 Cache Key: l.member_id
+                                 Cache Mode: logical
+                                 Hits: 0  Misses: 50  Evictions: 0  Overflows: 0  Memory Usage: 6kB
+                                 Buffers: shared hit=150
+                                 ->  Index Scan using member_pkey on member m  (cost=0.28..0.30 rows=1 width=17) (actual time=0.006..0.006 rows=1.00 loops=50)
+                                       Index Cond: (member_id = l.member_id)
+                                       Index Searches: 50
+                                       Buffers: shared hit=150
+                     ->  Memoize  (cost=0.30..0.32 rows=1 width=12) (actual time=0.213..0.213 rows=1.00 loops=50)
+                           Cache Key: l.copy_id
+                           Cache Mode: logical
+                           Hits: 0  Misses: 50  Evictions: 0  Overflows: 0  Memory Usage: 6kB
+                           Buffers: shared hit=112 read=38
+                           ->  Index Scan using copy_pkey on copy c  (cost=0.29..0.31 rows=1 width=12) (actual time=0.209..0.209 rows=1.00 loops=50)
+                                 Index Cond: (copy_id = l.copy_id)
+                                 Index Searches: 50
+                                 Buffers: shared hit=112 read=38
+               ->  Memoize  (cost=0.30..0.35 rows=1 width=31) (actual time=0.010..0.010 rows=1.00 loops=50)
+                     Cache Key: c.title_id
+                     Cache Mode: logical
+                     Hits: 0  Misses: 50  Evictions: 0  Overflows: 0  Memory Usage: 7kB
+                     Buffers: shared hit=150
+                     ->  Index Scan using title_pkey on title t  (cost=0.29..0.34 rows=1 width=31) (actual time=0.006..0.006 rows=1.00 loops=50)
+                           Index Cond: (title_id = c.title_id)
+                           Index Searches: 50
+                           Buffers: shared hit=150
+         ->  Memoize  (cost=0.14..0.16 rows=1 width=21) (actual time=0.002..0.002 rows=1.00 loops=50)
+               Cache Key: c.branch_id
+               Cache Mode: logical
+               Hits: 49  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+               Buffers: shared hit=2
+               ->  Index Scan using branch_pkey on branch b  (cost=0.13..0.15 rows=1 width=21) (actual time=0.055..0.055 rows=1.00 loops=1)
+                     Index Cond: (branch_id = c.branch_id)
+                     Index Searches: 1
+                     Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=220 read=8
+ Planning Time: 1.678 ms
+ Execution Time: 15.124 ms
+(53 rows)
+
+Time: 17.458 ms
+--- Q2 run 2 (measured) ---
+                                                                                      QUERY PLAN                                                                                       
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1.45..10.00 rows=50 width=73) (actual time=0.243..0.997 rows=50.00 loops=1)
+   Buffers: shared hit=505
+   ->  Nested Loop  (cost=1.45..169939.13 rows=993700 width=73) (actual time=0.241..0.989 rows=50.00 loops=1)
+         Buffers: shared hit=505
+         ->  Nested Loop  (cost=1.31..147083.15 rows=993700 width=60) (actual time=0.227..0.909 rows=50.00 loops=1)
+               Buffers: shared hit=503
+               ->  Nested Loop  (cost=1.01..118806.19 rows=993700 width=37) (actual time=0.181..0.631 rows=50.00 loops=1)
+                     Buffers: shared hit=353
+                     ->  Nested Loop  (cost=0.71..84832.69 rows=993700 width=33) (actual time=0.034..0.273 rows=50.00 loops=1)
+                           Buffers: shared hit=203
+                           ->  Index Scan Backward using idx_perf_loan_returned_on on loan l  (cost=0.42..59406.94 rows=993700 width=24) (actual time=0.014..0.068 rows=50.00 loops=1)
+                                 Index Searches: 1
+                                 Buffers: shared hit=53
+                           ->  Memoize  (cost=0.29..0.31 rows=1 width=17) (actual time=0.004..0.004 rows=1.00 loops=50)
+                                 Cache Key: l.member_id
+                                 Cache Mode: logical
+                                 Hits: 0  Misses: 50  Evictions: 0  Overflows: 0  Memory Usage: 6kB
+                                 Buffers: shared hit=150
+                                 ->  Index Scan using member_pkey on member m  (cost=0.28..0.30 rows=1 width=17) (actual time=0.003..0.003 rows=1.00 loops=50)
+                                       Index Cond: (member_id = l.member_id)
+                                       Index Searches: 50
+                                       Buffers: shared hit=150
+                     ->  Memoize  (cost=0.30..0.32 rows=1 width=12) (actual time=0.007..0.007 rows=1.00 loops=50)
+                           Cache Key: l.copy_id
+                           Cache Mode: logical
+                           Hits: 0  Misses: 50  Evictions: 0  Overflows: 0  Memory Usage: 6kB
+                           Buffers: shared hit=150
+                           ->  Index Scan using copy_pkey on copy c  (cost=0.29..0.31 rows=1 width=12) (actual time=0.003..0.003 rows=1.00 loops=50)
+                                 Index Cond: (copy_id = l.copy_id)
+                                 Index Searches: 50
+                                 Buffers: shared hit=150
+               ->  Memoize  (cost=0.30..0.35 rows=1 width=31) (actual time=0.005..0.005 rows=1.00 loops=50)
+                     Cache Key: c.title_id
+                     Cache Mode: logical
+                     Hits: 0  Misses: 50  Evictions: 0  Overflows: 0  Memory Usage: 7kB
+                     Buffers: shared hit=150
+                     ->  Index Scan using title_pkey on title t  (cost=0.29..0.34 rows=1 width=31) (actual time=0.004..0.004 rows=1.00 loops=50)
+                           Index Cond: (title_id = c.title_id)
+                           Index Searches: 50
+                           Buffers: shared hit=150
+         ->  Memoize  (cost=0.14..0.16 rows=1 width=21) (actual time=0.001..0.001 rows=1.00 loops=50)
+               Cache Key: c.branch_id
+               Cache Mode: logical
+               Hits: 49  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+               Buffers: shared hit=2
+               ->  Index Scan using branch_pkey on branch b  (cost=0.13..0.15 rows=1 width=21) (actual time=0.008..0.008 rows=1.00 loops=1)
+                     Index Cond: (branch_id = c.branch_id)
+                     Index Searches: 1
+                     Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=44
+ Planning Time: 1.354 ms
+ Execution Time: 1.065 ms
+(53 rows)
+
+Time: 2.895 ms
+=== C4.3 Q3 AFTER — precise subject facet + circulation (array containment) ===
+--- Q3 run 1 (warm-up) ---
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1231.43..1231.55 rows=50 width=39) (actual time=8.144..8.150 rows=1.00 loops=1)
+   Sort Key: (count(l.loan_id)) DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=46 read=70
+   ->  HashAggregate  (cost=1229.52..1230.02 rows=50 width=39) (actual time=8.130..8.136 rows=1.00 loops=1)
+         Group Key: t.title_id
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared hit=46 read=70
+         ->  Nested Loop Left Join  (cost=9.51..1204.52 rows=5000 width=39) (actual time=0.192..8.000 rows=99.00 loops=1)
+               Buffers: shared hit=46 read=70
+               ->  Nested Loop  (cost=9.08..776.26 rows=150 width=35) (actual time=0.127..0.149 rows=3.00 loops=1)
+                     Buffers: shared hit=8
+                     ->  Bitmap Heap Scan on title t  (cost=8.79..137.28 rows=50 width=31) (actual time=0.119..0.126 rows=1.00 loops=1)
+                           Recheck Cond: (subjects @> '{inheritance}'::text[])
+                           Heap Blocks: exact=1
+                           Buffers: shared hit=3
+                           ->  Bitmap Index Scan on idx_perf_title_subjects  (cost=0.00..8.78 rows=50 width=0) (actual time=0.110..0.111 rows=1.00 loops=1)
+                                 Index Cond: (subjects @> '{inheritance}'::text[])
+                                 Index Searches: 1
+                                 Buffers: shared hit=2
+                     ->  Index Scan using idx_perf_copy_title on copy c  (cost=0.29..12.75 rows=3 width=8) (actual time=0.006..0.016 rows=3.00 loops=1)
+                           Index Cond: (title_id = t.title_id)
+                           Index Searches: 1
+                           Buffers: shared hit=5
+               ->  Index Scan using idx_perf_loan_copy on loan l  (cost=0.42..2.52 rows=34 width=12) (actual time=0.198..2.589 rows=33.00 loops=3)
+                     Index Cond: (copy_id = c.copy_id)
+                     Index Searches: 3
+                     Buffers: shared hit=38 read=70
+ Planning:
+   Buffers: shared hit=42 read=1
+ Planning Time: 0.664 ms
+ Execution Time: 8.197 ms
+(32 rows)
+
+Time: 9.892 ms
+--- Q3 run 2 (measured) ---
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1231.43..1231.55 rows=50 width=39) (actual time=0.358..0.360 rows=1.00 loops=1)
+   Sort Key: (count(l.loan_id)) DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=116
+   ->  HashAggregate  (cost=1229.52..1230.02 rows=50 width=39) (actual time=0.351..0.352 rows=1.00 loops=1)
+         Group Key: t.title_id
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared hit=116
+         ->  Nested Loop Left Join  (cost=9.51..1204.52 rows=5000 width=39) (actual time=0.048..0.323 rows=99.00 loops=1)
+               Buffers: shared hit=116
+               ->  Nested Loop  (cost=9.08..776.26 rows=150 width=35) (actual time=0.040..0.046 rows=3.00 loops=1)
+                     Buffers: shared hit=8
+                     ->  Bitmap Heap Scan on title t  (cost=8.79..137.28 rows=50 width=31) (actual time=0.029..0.030 rows=1.00 loops=1)
+                           Recheck Cond: (subjects @> '{inheritance}'::text[])
+                           Heap Blocks: exact=1
+                           Buffers: shared hit=3
+                           ->  Bitmap Index Scan on idx_perf_title_subjects  (cost=0.00..8.78 rows=50 width=0) (actual time=0.015..0.015 rows=1.00 loops=1)
+                                 Index Cond: (subjects @> '{inheritance}'::text[])
+                                 Index Searches: 1
+                                 Buffers: shared hit=2
+                     ->  Index Scan using idx_perf_copy_title on copy c  (cost=0.29..12.75 rows=3 width=8) (actual time=0.008..0.012 rows=3.00 loops=1)
+                           Index Cond: (title_id = t.title_id)
+                           Index Searches: 1
+                           Buffers: shared hit=5
+               ->  Index Scan using idx_perf_loan_copy on loan l  (cost=0.42..2.52 rows=34 width=12) (actual time=0.006..0.087 rows=33.00 loops=3)
+                     Index Cond: (copy_id = c.copy_id)
+                     Index Searches: 3
+                     Buffers: shared hit=108
+ Planning:
+   Buffers: shared hit=27
+ Planning Time: 0.647 ms
+ Execution Time: 0.425 ms
+(32 rows)
+
+Time: 1.745 ms
+        status        
+----------------------
+ Tuned state captured
+(1 row)
+
+Time: 0.212 ms

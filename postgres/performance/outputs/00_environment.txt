@@ -1,0 +1,48 @@
+Pager usage is off.
+=== C0. Engine and database ===
+                                                  postgres_version                                                  
+--------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+ database | run_as  |          captured_at          
+----------+---------+-------------------------------
+ advdb    | student | 2026-12-13 21:09:39.749312+00
+(1 row)
+
+ database_size 
+---------------
+ 416 MB
+(1 row)
+
+=== C0. Relevant planner / memory settings (unchanged lab defaults) ===
+              name               |            setting            | unit 
+---------------------------------+-------------------------------+------
+ default_statistics_target       | 100                           | 
+ effective_cache_size            | 524288                        | 8kB
+ maintenance_work_mem            | 65536                         | kB
+ max_connections                 | 100                           | 
+ max_parallel_workers_per_gather | 2                             | 
+ random_page_cost                | 4                             | 
+ server_version                  | 18.6 (Debian 18.6-1.pgdg13+2) | 
+ shared_buffers                  | 16384                         | 8kB
+ work_mem                        | 4096                          | kB
+(9 rows)
+
+=== C0. Row counts of the tables used by the study ===
+      relation      |  rows   
+--------------------+---------
+ library.branch     |       5
+ library.copy       |   30000
+ library.loan       | 1000000
+ library.loan_event | 1000000
+ library.member     |    2000
+ library.title      |   10000
+(6 rows)
+
+=== C0. Hardware visible to the PostgreSQL container ===
+ shared_buffers 
+----------------
+ 128 MB
+(1 row)
+

@@ -1,0 +1,63 @@
+Pager usage is off.
+Timing is on.
+=== C0. Volume before scale-up ===
+  loans  | copies | members | titles | loan_events 
+---------+--------+---------+--------+-------------
+ 1000000 |  30000 |    2000 |  10000 |     1000000
+(1 row)
+
+Time: 61.470 ms
+BEGIN
+Time: 0.198 ms
+INSERT 0 0
+Time: 22.549 ms
+COMMIT
+Time: 0.122 ms
+ setval  
+---------
+ 1000000
+(1 row)
+
+Time: 15.091 ms
+VACUUM
+Time: 958.472 ms
+VACUUM
+Time: 888.793 ms
+ANALYZE
+Time: 254.109 ms
+ANALYZE
+Time: 75.065 ms
+ANALYZE
+Time: 33.230 ms
+ANALYZE
+Time: 4.544 ms
+=== C0. Volume after scale-up ===
+  loans  | copies | members | titles | loan_events 
+---------+--------+---------+--------+-------------
+ 1000000 |  30000 |    2000 |  10000 |     1000000
+(1 row)
+
+Time: 64.331 ms
+ first_loan | last_loan  | returned_loans | open_loans 
+------------+------------+----------------+------------
+ 2024-01-01 | 2026-12-13 |         994000 |       6000
+(1 row)
+
+Time: 105.152 ms
+=== C0. Physical size of the main tables ===
+   object   | total_size 
+------------+------------
+ loan_event | 153 MB
+ loan       | 138 MB
+ copy       | 6040 kB
+ title      | 2912 kB
+ member     | 592 kB
+(5 rows)
+
+Time: 14.109 ms
+          status          
+--------------------------
+ Component C volume ready
+(1 row)
+
+Time: 0.173 ms

@@ -1,0 +1,48 @@
+Pager usage is off.
+=== C5.1 Size of every index on the tuned tables ===
+        index_name         | index_size | table_total 
+---------------------------+------------+-------------
+ copy_barcode_key          | 1480 kB    | 6040 kB
+ copy_pkey                 | 1328 kB    | 6040 kB
+ idx_perf_copy_title       | 496 kB     | 6040 kB
+ loan_pkey                 | 23 MB      | 134 MB
+ idx_loan_member_status    | 9432 kB    | 134 MB
+ idx_perf_loan_copy        | 7320 kB    | 134 MB
+ idx_perf_loan_borrowed_on | 7048 kB    | 134 MB
+ idx_perf_loan_returned_on | 6808 kB    | 134 MB
+ uq_loan_one_open_per_copy | 280 kB     | 134 MB
+ idx_loan_due              | 96 kB      | 134 MB
+ title_isbn13_key          | 328 kB     | 2912 kB
+ title_pkey                | 240 kB     | 2912 kB
+ idx_perf_title_subjects   | 80 kB      | 2912 kB
+(13 rows)
+
+=== C5.2 Component C indexes compared with their table ===
+ table_name |        index_name         | index_size | pct_of_table 
+------------+---------------------------+------------+--------------
+ loan       | idx_perf_loan_copy        | 7320 kB    |          8.9
+ loan       | idx_perf_loan_borrowed_on | 7048 kB    |          8.6
+ loan       | idx_perf_loan_returned_on | 6808 kB    |          8.3
+ copy       | idx_perf_copy_title       | 496 kB     |         18.4
+ title      | idx_perf_title_subjects   | 80 kB      |          3.6
+(5 rows)
+
+=== C5.3 Index usage counters since the server started ===
+        index_name         | scans |  size   
+---------------------------+-------+---------
+ idx_perf_loan_copy        |    14 | 7320 kB
+ idx_perf_copy_title       |    10 | 496 kB
+ idx_perf_loan_borrowed_on |     2 | 7048 kB
+ idx_perf_loan_returned_on |     2 | 6808 kB
+ idx_perf_title_subjects   |     2 | 80 kB
+(5 rows)
+
+=== C5.4 Main table footprint after indexing ===
+   object   | heap_size | total_with_indexes 
+------------+-----------+--------------------
+ loan_event | 120 MB    | 153 MB
+ loan       | 80 MB     | 134 MB
+ copy       | 2696 kB   | 6040 kB
+ title      | 2224 kB   | 2912 kB
+(4 rows)
+

@@ -1,8 +1,8 @@
-# Library Network — Advanced Databases Capstone (Components A & B)
+# Library Network — Advanced Databases Capstone (Components A, B & C)
 
-**Scope:** Component A (PostgreSQL object-relational core) and Component B
-(MongoDB catalogue). Component C (performance/tuning) and the slide deck are
-**intentionally not included**, as requested.
+**Scope:** Component A (PostgreSQL object-relational core), Component B
+(MongoDB catalogue) and Component C (performance & tuning study). The slide
+deck is **intentionally not included**, as requested.
 
 The project runs on the exact engines of the official course lab —
 `postgres:18` and `mongo:8` — with the same credentials. The original
@@ -21,15 +21,27 @@ library-network/
 │   │   ├── 02_logic.sql            # functions, triggers, procedure
 │   │   ├── 03_views_security.sql   # views, matview, roles, RLS
 │   │   └── 04_seed.sql             # reference rows + generated volume
-│   └── verify/
-│       ├── 01_verify.sql           # executable requirement checklist
-│       ├── 02_concurrency_demo.sh  # two-session double-checkout test
+│   ├── verify/
+│   │   ├── 01_verify.sql           # executable requirement checklist
+│   │   ├── 02_concurrency_demo.sh  # two-session double-checkout test
+│   │   └── outputs/                # captured output from a real run
+│   └── performance/                # Component C — opt-in after a clean up
+│       ├── run_performance.sh      # runs the whole study in order
+│       ├── 00_environment.sql      # engine, settings, row counts
+│       ├── 01_generate_volume.sql  # scale loan to 1,000,000 rows (idempotent)
+│       ├── 02_measure_before.sql   # Q1–Q3 with EXPLAIN (ANALYZE, BUFFERS)
+│       ├── 03_indexes.sql          # B-tree, partial B-tree and GIN indexes
+│       ├── 04_measure_after.sql    # the same three queries, tuned
+│       ├── 05_index_sizes.sql      # storage cost of every index
+│       ├── 06_write_cost.sql       # real and isolated write-cost benchmarks
 │       └── outputs/                # captured output from a real run
 ├── mongo/
 │   ├── initdb/01_catalog.js        # native catalogue + indexes, auto-run
 │   └── queries/01_catalog_queries.js
 ├── docs/verification/              # captured real output (no invented results)
-├── report/REPORT.md                # written report (Components A & B only)
+├── report/
+│   ├── REPORT.md                   # written report (Components A & B)
+│   └── performance_results.md      # Component C study: plans, timings, trade-offs
 └── README.md
 ```
 
@@ -92,7 +104,36 @@ The script prints nine labelled results (five find filters, one atomic update
 and four aggregation pipelines). It restores the one availability value it
 changes, so it is also repeatable.
 
-## 6. How the two databases relate
+## 6. Run Component C — performance & tuning
+
+Component C is **opt-in**: a clean `docker compose up -d` still loads the
+normal A/B seed (5 branches, 2,000 members, 10,000 titles, 30,000 copies,
+56,000 loans). Nothing is tuned by default and no configuration value changes.
+Run the whole study after the containers are healthy:
+
+```bash
+bash postgres/performance/run_performance.sh
+```
+
+The script is idempotent and performs, in order:
+
+1. records the engine, settings and row counts;
+2. scales `library.loan` to **1,000,000 rows** (and the audit child
+   `loan_event` to the same size);
+3. drops the Component C indexes and captures the baseline
+   `EXPLAIN (ANALYZE, BUFFERS)` plans for Q1–Q3;
+4. creates three B-trees, one partial B-tree and one GIN index;
+5. re-runs the same three queries and measures index sizes;
+6. runs the write-cost benchmarks and leaves the tuned state in place.
+
+Captured output lands in `postgres/performance/outputs/`, and the written
+study with the before/after table and the trade-off discussion is
+`report/performance_results.md`.
+
+> The volume generator is meant for the performance study only. To return to
+> the A/B baseline data, rebuild with `docker compose down -v && docker compose up -d`.
+
+## 7. How the two databases relate
 
 PostgreSQL is the transactional backbone: branches, members, titles, copies,
 loans, reservations and fines live there with full ACID guarantees.
@@ -105,7 +146,7 @@ shape and the query workload differ. The MongoDB `holdings` snapshot is
 derived from the same copy-numbering rule as PostgreSQL (three copies per
 title, open loans on copy ids with `id % 25 IN (0,1,2,3,4)`).
 
-## 7. Deliverables map
+## 8. Deliverables map
 
 | PDF requirement | Where |
 |---|---|
@@ -117,4 +158,8 @@ title, open loans on copy ids with `id % 25 IN (0,1,2,3,4)`).
 | 3 roles, GRANT/REVOKE, RLS | `03_views_security.sql` |
 | Native MongoDB model + ≥ 5 queries + aggregation | `mongo/initdb/01_catalog.js`, `mongo/queries/01_catalog_queries.js` |
 | Justification of MongoDB choice | `report/REPORT.md` §4 |
-| Final checklist | `report/REPORT.md` §6 |
+| Realistic volume for the performance study | `postgres/performance/01_generate_volume.sql`, `outputs/01_volume_load.txt` |
+| Three queries measured with `EXPLAIN (ANALYZE, BUFFERS)` before tuning | `postgres/performance/02_measure_before.sql`, `outputs/02_measure_before.txt` |
+| Correct indexes incl. GIN, re-measured with before/after report | `postgres/performance/03_indexes.sql`, `04_measure_after.sql`, `report/performance_results.md` §6 |
+| Index trade-off discussed (storage + write cost) | `postgres/performance/05_index_sizes.sql`, `06_write_cost.sql`, `report/performance_results.md` §7 |
+| Final checklist | `report/REPORT.md` §6, `report/performance_results.md` §9 |

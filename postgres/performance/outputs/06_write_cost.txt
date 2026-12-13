@@ -1,0 +1,298 @@
+Pager usage is off.
+Timing is on.
+=== C6.0 Drop Component C indexes (write benchmark WITHOUT them) ===
+DROP INDEX
+Time: 7.090 ms
+DROP INDEX
+Time: 4.878 ms
+DROP INDEX
+Time: 3.216 ms
+DROP INDEX
+Time: 3.316 ms
+DROP INDEX
+Time: 3.748 ms
+VACUUM
+Time: 139.987 ms
+=== C6.1 Real path WITHOUT indexes — round 1 ===
+BEGIN
+Time: 0.274 ms
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Insert on loan  (cost=0.00..1250.00 rows=0 width=0) (actual time=168.577..168.579 rows=0.00 loops=1)
+   Buffers: shared hit=120610 read=921 dirtied=1179 written=206
+   ->  Function Scan on generate_series g  (cost=0.00..1250.00 rows=20000 width=72) (actual time=1.357..24.348 rows=20000.00 loops=1)
+         Buffers: shared hit=20011
+ Planning Time: 0.063 ms
+ Trigger for constraint loan_member_id_fkey: time=205.055 calls=20000
+ Trigger for constraint loan_copy_id_fkey: time=207.745 calls=20000
+ Trigger trg_audit_loan: time=864.760 calls=20000
+ Execution Time: 1450.938 ms
+(9 rows)
+
+Time: 1452.032 ms (00:01.452)
+ROLLBACK
+Time: 0.306 ms
+VACUUM
+Time: 147.805 ms
+=== C6.2 Real path WITHOUT indexes — round 2 ===
+BEGIN
+Time: 0.117 ms
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Insert on loan  (cost=0.00..1250.00 rows=0 width=0) (actual time=140.884..140.885 rows=0.00 loops=1)
+   Buffers: shared hit=121042 dirtied=261 written=206
+   ->  Function Scan on generate_series g  (cost=0.00..1250.00 rows=20000 width=72) (actual time=0.848..26.490 rows=20000.00 loops=1)
+         Buffers: shared hit=20000
+ Planning Time: 0.149 ms
+ Trigger for constraint loan_member_id_fkey: time=159.382 calls=20000
+ Trigger for constraint loan_copy_id_fkey: time=161.874 calls=20000
+ Trigger trg_audit_loan: time=605.056 calls=20000
+ Execution Time: 1072.444 ms
+(9 rows)
+
+Time: 1073.108 ms (00:01.073)
+ROLLBACK
+Time: 0.553 ms
+VACUUM
+Time: 205.636 ms
+=== C6.3 Real path WITHOUT indexes — round 3 ===
+BEGIN
+Time: 0.445 ms
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Insert on loan  (cost=0.00..1250.00 rows=0 width=0) (actual time=125.949..125.951 rows=0.00 loops=1)
+   Buffers: shared hit=121243
+   ->  Function Scan on generate_series g  (cost=0.00..1250.00 rows=20000 width=72) (actual time=1.555..28.807 rows=20000.00 loops=1)
+         Buffers: shared hit=20000
+ Planning Time: 0.107 ms
+ Trigger for constraint loan_member_id_fkey: time=161.479 calls=20000
+ Trigger for constraint loan_copy_id_fkey: time=166.563 calls=20000
+ Trigger trg_audit_loan: time=652.170 calls=20000
+ Execution Time: 1110.485 ms
+(9 rows)
+
+Time: 1111.694 ms (00:01.112)
+ROLLBACK
+Time: 0.235 ms
+=== C6.4 Re-create Component C indexes (write benchmark WITH them) ===
+SET
+Time: 0.161 ms
+CREATE INDEX
+Time: 495.890 ms
+CREATE INDEX
+Time: 449.608 ms
+CREATE INDEX
+Time: 15.720 ms
+CREATE INDEX
+Time: 16.934 ms
+CREATE INDEX
+Time: 663.850 ms
+VACUUM
+Time: 223.978 ms
+=== C6.5 Real path WITH indexes — round 1 ===
+BEGIN
+Time: 0.136 ms
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Insert on loan  (cost=0.00..1250.00 rows=0 width=0) (actual time=727.867..727.868 rows=0.00 loops=1)
+   Buffers: shared hit=300407 read=1042 dirtied=1125 written=88
+   ->  Function Scan on generate_series g  (cost=0.00..1250.00 rows=20000 width=72) (actual time=0.894..35.151 rows=20000.00 loops=1)
+         Buffers: shared hit=20000
+ Planning Time: 0.057 ms
+ Trigger for constraint loan_member_id_fkey: time=175.927 calls=20000
+ Trigger for constraint loan_copy_id_fkey: time=181.279 calls=20000
+ Trigger trg_audit_loan: time=620.247 calls=20000
+ Execution Time: 1709.998 ms
+(9 rows)
+
+Time: 1710.563 ms (00:01.711)
+ROLLBACK
+Time: 0.251 ms
+VACUUM
+Time: 203.396 ms
+=== C6.6 Real path WITH indexes — round 2 ===
+BEGIN
+Time: 0.107 ms
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Insert on loan  (cost=0.00..1250.00 rows=0 width=0) (actual time=250.272..250.273 rows=0.00 loops=1)
+   Buffers: shared hit=301274
+   ->  Function Scan on generate_series g  (cost=0.00..1250.00 rows=20000 width=72) (actual time=0.997..28.755 rows=20000.00 loops=1)
+         Buffers: shared hit=20000
+ Planning Time: 0.068 ms
+ Trigger for constraint loan_member_id_fkey: time=167.496 calls=20000
+ Trigger for constraint loan_copy_id_fkey: time=171.220 calls=20000
+ Trigger trg_audit_loan: time=733.276 calls=20000
+ Execution Time: 1327.082 ms
+(9 rows)
+
+Time: 1327.522 ms (00:01.328)
+ROLLBACK
+Time: 0.206 ms
+VACUUM
+Time: 156.057 ms
+=== C6.7 Real path WITH indexes — round 3 ===
+BEGIN
+Time: 0.120 ms
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Insert on loan  (cost=0.00..1250.00 rows=0 width=0) (actual time=248.470..248.471 rows=0.00 loops=1)
+   Buffers: shared hit=301355 dirtied=58 written=39
+   ->  Function Scan on generate_series g  (cost=0.00..1250.00 rows=20000 width=72) (actual time=0.997..24.677 rows=20000.00 loops=1)
+         Buffers: shared hit=20000
+ Planning Time: 0.059 ms
+ Trigger for constraint loan_member_id_fkey: time=188.697 calls=20000
+ Trigger for constraint loan_copy_id_fkey: time=187.132 calls=20000
+ Trigger trg_audit_loan: time=763.624 calls=20000
+ Execution Time: 1392.934 ms
+(9 rows)
+
+Time: 1393.475 ms (00:01.393)
+ROLLBACK
+Time: 0.245 ms
+=== C6.8 Create isolated probe tables (300,000 rows each, no C indexes) ===
+NOTICE:  drop cascades to 2 other objects
+DETAIL:  drop cascades to table library_perf.write_plain
+drop cascades to table library_perf.write_indexed
+DROP SCHEMA
+Time: 372.572 ms
+CREATE SCHEMA
+Time: 4.005 ms
+CREATE TABLE
+Time: 8.851 ms
+CREATE TABLE
+Time: 8.227 ms
+INSERT 0 300000
+Time: 3043.472 ms (00:03.043)
+INSERT 0 300000
+Time: 3499.718 ms (00:03.500)
+=== C6.9 Add the three loan B-trees to the indexed probe only ===
+CREATE INDEX
+Time: 159.672 ms
+CREATE INDEX
+Time: 98.130 ms
+CREATE INDEX
+Time: 260.858 ms
+VACUUM
+Time: 171.675 ms
+VACUUM
+Time: 214.322 ms
+=== C6.10 Isolated probe WITHOUT indexes — round 1 ===
+BEGIN
+Time: 0.151 ms
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Insert on write_plain  (cost=0.00..7250.00 rows=0 width=0) (actual time=1294.620..1294.622 rows=0.00 loops=1)
+   Buffers: shared hit=303720 dirtied=1305 written=1306
+   ->  Function Scan on generate_series g  (cost=0.00..7250.00 rows=100000 width=72) (actual time=4.949..762.884 rows=100000.00 loops=1)
+         Buffers: shared hit=100000
+ Planning Time: 0.083 ms
+ Execution Time: 1294.666 ms
+(6 rows)
+
+Time: 1295.307 ms (00:01.295)
+ROLLBACK
+Time: 0.310 ms
+=== C6.11 Isolated probe WITH indexes — round 1 ===
+BEGIN
+Time: 0.100 ms
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Insert on write_indexed  (cost=0.00..7250.00 rows=0 width=0) (actual time=2392.731..2392.732 rows=0.00 loops=1)
+   Buffers: shared hit=1204646 read=392 dirtied=2236 written=1957
+   ->  Function Scan on generate_series g  (cost=0.00..7250.00 rows=100000 width=72) (actual time=3.926..142.752 rows=100000.00 loops=1)
+         Buffers: shared hit=100000
+ Planning Time: 0.065 ms
+ Execution Time: 2392.760 ms
+(6 rows)
+
+Time: 2393.253 ms (00:02.393)
+ROLLBACK
+Time: 0.273 ms
+=== C6.12 Isolated probe WITHOUT indexes — round 2 ===
+BEGIN
+Time: 0.125 ms
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Insert on write_plain  (cost=0.00..7250.00 rows=0 width=0) (actual time=1786.983..1786.987 rows=0.00 loops=1)
+   Buffers: shared hit=303707 dirtied=1306 written=1898
+   ->  Function Scan on generate_series g  (cost=0.00..7250.00 rows=100000 width=72) (actual time=7.400..133.916 rows=100000.00 loops=1)
+         Buffers: shared hit=100000
+ Planning Time: 0.088 ms
+ Execution Time: 1787.030 ms
+(6 rows)
+
+Time: 1787.714 ms (00:01.788)
+ROLLBACK
+Time: 0.857 ms
+=== C6.13 Isolated probe WITH indexes — round 2 ===
+BEGIN
+Time: 0.132 ms
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Insert on write_indexed  (cost=0.00..7250.00 rows=0 width=0) (actual time=1830.593..1830.594 rows=0.00 loops=1)
+   Buffers: shared hit=1204241 read=2 dirtied=1513 written=1807
+   ->  Function Scan on generate_series g  (cost=0.00..7250.00 rows=100000 width=72) (actual time=16.818..143.792 rows=100000.00 loops=1)
+         Buffers: shared hit=100000
+ Planning Time: 0.149 ms
+ Execution Time: 1830.637 ms
+(6 rows)
+
+Time: 1831.477 ms (00:01.831)
+ROLLBACK
+Time: 0.206 ms
+=== C6.14 Isolated probe WITHOUT indexes — round 3 ===
+BEGIN
+Time: 0.107 ms
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Insert on write_plain  (cost=0.00..7250.00 rows=0 width=0) (actual time=1081.546..1081.547 rows=0.00 loops=1)
+   Buffers: shared hit=303701 dirtied=1305 written=2099
+   ->  Function Scan on generate_series g  (cost=0.00..7250.00 rows=100000 width=72) (actual time=4.368..130.788 rows=100000.00 loops=1)
+         Buffers: shared hit=100000
+ Planning Time: 0.087 ms
+ Execution Time: 1081.585 ms
+(6 rows)
+
+Time: 1082.113 ms (00:01.082)
+ROLLBACK
+Time: 0.185 ms
+=== C6.15 Isolated probe WITH indexes — round 3 ===
+BEGIN
+Time: 0.039 ms
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Insert on write_indexed  (cost=0.00..7250.00 rows=0 width=0) (actual time=2551.775..2551.776 rows=0.00 loops=1)
+   Buffers: shared hit=1204077 dirtied=1480 written=1745
+   ->  Function Scan on generate_series g  (cost=0.00..7250.00 rows=100000 width=72) (actual time=4.676..693.257 rows=100000.00 loops=1)
+         Buffers: shared hit=100000
+ Planning Time: 0.107 ms
+ Execution Time: 2551.807 ms
+(6 rows)
+
+Time: 2552.290 ms (00:02.552)
+ROLLBACK
+Time: 0.251 ms
+=== C6.16 Clean up the probe schema ===
+NOTICE:  drop cascades to 2 other objects
+DETAIL:  drop cascades to table library_perf.write_plain
+drop cascades to table library_perf.write_indexed
+DROP SCHEMA
+Time: 115.557 ms
+=== C6.17 Final state: Component C indexes present ===
+         indexname         
+---------------------------
+ idx_perf_copy_title
+ idx_perf_loan_borrowed_on
+ idx_perf_loan_copy
+ idx_perf_loan_returned_on
+ idx_perf_title_subjects
+(5 rows)
+
+Time: 5.926 ms
+                       status                        
+-----------------------------------------------------
+ Write-cost benchmark complete; tuned state restored
+(1 row)
+
+Time: 0.191 ms

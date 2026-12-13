@@ -1,0 +1,69 @@
+Component C — execution times extracted from the captured plans
+generated: 2026-12-13 21:10:20 UTC
+
+----- BEFORE (no Component C indexes) -----
+=== C2.0 Guarantee the untuned state ===
+=== C2.1 Q1 BEFORE — weekly circulation report (borrowed_on range) ===
+--- Q1 run 1 (warm-up) ---
+ Execution Time: 50.840 ms
+--- Q1 run 2 (measured) ---
+ Execution Time: 49.095 ms
+=== C2.2 Q2 BEFORE — latest 50 returns (desk feed, ordered by returned_on) ===
+--- Q2 run 1 (warm-up) ---
+ Execution Time: 674.168 ms
+--- Q2 run 2 (measured) ---
+ Execution Time: 811.502 ms
+=== C2.3 Q3 BEFORE — precise subject facet + circulation (array containment) ===
+--- Q3 run 1 (warm-up) ---
+ Execution Time: 156.413 ms
+--- Q3 run 2 (measured) ---
+ Execution Time: 149.059 ms
+
+----- AFTER (tuned) -----
+=== C4.1 Q1 AFTER — weekly circulation report (borrowed_on range) ===
+--- Q1 run 1 (warm-up) ---
+ Execution Time: 5.143 ms
+--- Q1 run 2 (measured) ---
+ Execution Time: 3.709 ms
+=== C4.2 Q2 AFTER — latest 50 returns (desk feed, ordered by returned_on) ===
+--- Q2 run 1 (warm-up) ---
+ Execution Time: 15.124 ms
+--- Q2 run 2 (measured) ---
+ Execution Time: 1.065 ms
+=== C4.3 Q3 AFTER — precise subject facet + circulation (array containment) ===
+--- Q3 run 1 (warm-up) ---
+ Execution Time: 8.197 ms
+--- Q3 run 2 (measured) ---
+ Execution Time: 0.425 ms
+
+----- WRITE COST (20,000-row rolled-back inserts) -----
+=== C6.0 Drop Component C indexes (write benchmark WITHOUT them) ===
+=== C6.1 Real path WITHOUT indexes — round 1 ===
+ Execution Time: 1450.938 ms
+=== C6.2 Real path WITHOUT indexes — round 2 ===
+ Execution Time: 1072.444 ms
+=== C6.3 Real path WITHOUT indexes — round 3 ===
+ Execution Time: 1110.485 ms
+=== C6.4 Re-create Component C indexes (write benchmark WITH them) ===
+=== C6.5 Real path WITH indexes — round 1 ===
+ Execution Time: 1709.998 ms
+=== C6.6 Real path WITH indexes — round 2 ===
+ Execution Time: 1327.082 ms
+=== C6.7 Real path WITH indexes — round 3 ===
+ Execution Time: 1392.934 ms
+=== C6.8 Create isolated probe tables (300,000 rows each, no C indexes) ===
+=== C6.9 Add the three loan B-trees to the indexed probe only ===
+=== C6.10 Isolated probe WITHOUT indexes — round 1 ===
+ Execution Time: 1294.666 ms
+=== C6.11 Isolated probe WITH indexes — round 1 ===
+ Execution Time: 2392.760 ms
+=== C6.12 Isolated probe WITHOUT indexes — round 2 ===
+ Execution Time: 1787.030 ms
+=== C6.13 Isolated probe WITH indexes — round 2 ===
+ Execution Time: 1830.637 ms
+=== C6.14 Isolated probe WITHOUT indexes — round 3 ===
+ Execution Time: 1081.585 ms
+=== C6.15 Isolated probe WITH indexes — round 3 ===
+ Execution Time: 2551.807 ms
+=== C6.16 Clean up the probe schema ===
+=== C6.17 Final state: Component C indexes present ===
